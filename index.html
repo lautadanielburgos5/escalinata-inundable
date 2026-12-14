@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escalinata inundable · Modelo 3D</title>
+<meta name="claude:search" content="Modelo 3D interactivo de una escalinata inundable sobre un río, con gradas, rampa accesible, muro de gaviones, canteros y paseo superior. Se cambia el nivel del agua con un control o se simula una crecida, se recorren las etapas de obra, se ve un corte con los estratos del suelo y se mueve el sol según la hora. Funciona como una maqueta digital o visor BIM simple de un proyecto de ingeniería civil.">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d1419;--panel:rgba(14,22,30,.84);--line:rgba(255,255,255,.14);--ink:#e8eef2;--mut:#9fb0bb;--acc:#4fd1e8;--acc2:#4078ff;--warn:#ffb84d;--bad:#ff6b6b;--ok:#5fd6a4}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow:hidden}
+h1,h2,b.t{font-family:Montserrat,Inter,sans-serif}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:20;font:600 18px Montserrat,sans-serif;color:var(--mut)}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.lb{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:500;white-space:nowrap;padding:2px 8px;border-radius:999px;background:rgba(10,18,26,.78);border:1px solid var(--line);color:var(--ink)}
+.lb.s{font-size:11px;padding:1px 6px;color:#cfe6ee}
+.panel{position:fixed;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#side{top:12px;left:12px;width:350px;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto;scrollbar-width:thin}
+#side header{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+#side h1{font-size:21px;line-height:1.1;margin:0 0 4px;font-weight:700}
+#side .sub{color:var(--mut);font-size:12.5px}
+.sec{padding:12px 18px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sec h2{font-size:13.5px;font-weight:600;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sec h2 small{font:500 12px Inter,sans-serif;color:var(--mut)}
+.grid{display:grid;gap:6px}
+#vwBtns .btn:last-child:nth-child(3n+1){grid-column:1/-1}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.btn{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;padding:7px 8px;cursor:pointer;font-size:12.5px;line-height:1.2;min-height:34px;text-align:center}
+.btn:hover{background:rgba(255,255,255,.12)}
+.btn[aria-pressed=true]{background:linear-gradient(135deg,rgba(79,209,232,.28),rgba(64,120,255,.28));border-color:rgba(79,209,232,.7)}
+.btn.main{width:100%;background:linear-gradient(135deg,#2bb3cc,#3a6ff0);border:0;font-weight:600;color:#fff;min-height:40px}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lv b{display:block;font-size:11.5px}
+.lv span{font-size:10.5px;color:var(--mut)}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+select{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:8px;padding:5px 6px}
+select option{background:#14202a}
+.read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 4px}
+.read div{background:rgba(255,255,255,.05);border-radius:10px;padding:6px 8px}
+.read small{display:block;color:var(--mut);font-size:11px}
+.read b{font:600 16px Montserrat,sans-serif;font-variant-numeric:tabular-nums}
+.state{font-size:12.5px;padding:7px 10px;border-radius:10px;margin-top:6px;border:1px solid var(--line)}
+.bars{margin-top:8px;display:grid;gap:5px}
+.bar{display:grid;grid-template-columns:110px 1fr 52px;gap:8px;align-items:center;font-size:12px}
+.bar i{display:block;height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i em{display:block;height:100%;background:linear-gradient(90deg,#4fd1e8,#4078ff);border-radius:5px}
+.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums;color:var(--mut)}
+.note{color:var(--mut);font-size:12px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:12.5px}
+.kv dt{color:var(--mut)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:600;font-size:13.5px;font-family:Montserrat,sans-serif}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.chk{display:flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
+a.btn.doc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-decoration:none;color:inherit;text-align:center}a.btn.doc span{font-size:11px;color:var(--mut)}
+.doclink{display:block;margin-top:8px;font-size:12.5px;color:var(--acc);text-decoration:none}.doclink:hover{text-decoration:underline}
+.chk input{width:16px;height:16px;accent-color:var(--acc)}
+</style>
+<div id="stage"></div>
+<div id="labels"></div>
+<div id="load">Cargando el modelo…</div>
+
+<aside id="side" class="panel" aria-label="Controles del modelo">
+  <header>
+    <button class="btn" id="sideToggle" aria-expanded="false">Controles ▴</button>
+    <h1>Escalinata inundable</h1>
+    <div class="sub">Costanera del ex Frigorífico · Gualeguaychú · PFC Ingeniería Civil UTN FRCU 2026</div>
+  </header>
+
+  <section class="sec">
+    <h2>Documentación del proyecto</h2>
+    <div class="grid g3" id="docBtns">
+      <a class="btn doc" href="https://drive.google.com/file/d/1w8UThiW5aIbvp4W8pOp-6adGgnTDaCz5/view?usp=sharing" target="_blank" rel="noopener"><b>Informe final</b><span>PDF</span></a>
+      <a class="btn doc" href="https://drive.google.com/drive/folders/1RZ8lG6XdchHLf_YXkF9qvE98zsB85rhR?usp=sharing" target="_blank" rel="noopener"><b>Planos</b><span>láminas</span></a>
+      <a class="btn doc" href="https://drive.google.com/drive/folders/1_WGqLXpc3m08V6dhPqJo-j2NlBGCfYu3?usp=sharing" target="_blank" rel="noopener"><b>Renders</b><span>y video</span></a>
+    </div>
+    <a class="doclink" href="https://drive.google.com/drive/folders/1D4wGNRwl6GWSc93D30EwpaX42471gsQt?usp=sharing" target="_blank" rel="noopener">Abrir la carpeta completa en Google Drive ↗</a>
+    <div id="linkBox" class="note" style="display:none;margin:8px 0 0">Este visor no pudo abrir una pestaña nueva. Copiá el enlace: <input id="linkTxt" readonly style="width:100%;margin-top:4px;font:inherit;padding:4px 6px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit"></div>
+  </section>
+
+  <section class="sec">
+    <h2>Nivel del río <small id="lvTag"></small></h2>
+    <div class="grid g5" id="lvBtns"></div>
+    <input type="range" id="lvRange" min="-3.45" max="1.2" step="0.01" aria-label="Cota del agua">
+    <div class="read">
+      <div><small>Lectura puerto</small><b id="rPort"></b></div>
+      <div><small>Cota local</small><b id="rCota"></b></div>
+      <div><small>Sobre cota −2,00</small><b id="rRambla"></b></div>
+    </div>
+    <div class="state" id="rState"></div>
+    <div class="bars" id="rBars"></div>
+    <div style="margin-top:10px"><button class="btn main" id="tourBtn">▶ Simular una crecida</button></div>
+    <p class="note" style="margin:8px 0 0">Cota local = −3,50 + (1,44 / 2,36) × lectura del puerto (PFC, Tabla 7: relación preliminar a partir de una única medición de campo).</p>
+  </section>
+
+  <section class="sec">
+    <h2>Etapas de obra</h2>
+    <div class="grid g4" id="stBtns"></div>
+    <p class="note" id="stTxt" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="sec">
+    <h2>Vistas</h2>
+    <div class="grid g3" id="vwBtns"></div>
+    <div class="row" style="margin-top:8px">
+      <label class="chk"><input type="checkbox" id="cutChk"> Corte con estratos del suelo</label>
+    </div>
+    <input type="range" id="cutRange" min="283" max="324" step="0.5" value="301" aria-label="Posición del corte" hidden>
+  </section>
+
+  <section class="sec">
+    <h2>Sol y hora <small id="sunTxt"></small></h2>
+    <div class="row"><select id="dateSel" aria-label="Fecha"><option value="355">21 de diciembre</option><option value="80">21 de marzo</option><option value="172">21 de junio</option></select><span id="hourTxt" style="font-variant-numeric:tabular-nums"></span></div>
+    <input type="range" id="hourRange" min="5" max="22.5" step="0.05" value="10.5" aria-label="Hora del día">
+    <div class="row"><button class="btn" id="dayPlay">▶ Animar el día</button><span class="note">De noche se encienden los 9 faroles solares.</span></div>
+  </section>
+
+  <section class="sec">
+    <h2>Clima <small id="wxTxt"></small></h2>
+    <div class="grid g3" id="wxBtns"></div>
+  </section>
+
+  <section class="sec">
+    <h2>Mostrar</h2>
+    <div class="grid g3" id="lblBtns"></div>
+    <div class="grid g2" style="margin-top:8px">
+      <label class="chk"><input type="checkbox" id="envChk" checked> Edificios y arbolado</label>
+      <label class="chk"><input type="checkbox" id="vegChk" checked> Vegetación de canteros</label>
+    </div>
+  </section>
+
+  <section class="sec">
+    <details>
+      <summary>Datos de la obra</summary>
+      <dl class="kv" style="margin:10px 0 0" id="facts"></dl>
+    </details>
+  </section>
+
+  <section class="sec note">Arrastrá para girar, rueda o pellizco para el zoom, clic derecho o dos dedos para desplazar. Tocá un elemento para ver su ficha. Geometría tomada de las láminas L01, L02, L03 y L07 del PFC; el arbolado, los edificios y la vegetación son una representación esquemática.</section>
+</aside>
+
+<style>
+#info{right:12px;top:12px;width:330px;max-width:calc(100% - 24px);max-height:calc(100% - 100px);overflow:auto;padding:16px 18px;display:none}
+#info h3{font:700 17px Montserrat,sans-serif;margin:0 0 2px}
+#info .src{color:var(--mut);font-size:11.5px;margin-bottom:8px}
+#info p{margin:8px 0;font-size:13px}
+#info .x{position:absolute;top:10px;right:10px;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);cursor:pointer}
+#tools{right:12px;bottom:12px;padding:6px;display:flex;gap:6px;flex-wrap:wrap}
+#tour{left:50%;bottom:16px;transform:translateX(-50%);width:min(640px,calc(100% - 24px));padding:14px 18px;display:none}
+#tour .stp{color:var(--acc);font:600 12px Inter,sans-serif;margin-bottom:2px}
+#tour h3{margin:0 0 4px;font:700 18px Montserrat,sans-serif}
+#tour p{margin:0 0 10px;font-size:13.5px}
+#tRate{background:#eef2f5;color:#111;border-color:#cfd6dc;font:inherit;font-size:12.5px;font-weight:600;appearance:auto}#tRate:hover{background:#fff}#tRate option{background:#fff;color:#111}
+#tour .pg{height:4px;border-radius:3px;background:rgba(255,255,255,.1);margin-bottom:10px;overflow:hidden}
+#tour .pg i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fd1e8,#4078ff)}
+#shot{position:fixed;inset:0;z-index:30;background:rgba(5,10,14,.86);display:none;place-items:center;padding:20px}
+#shot figure{margin:0;max-width:min(1100px,100%);text-align:center}
+#shot img{max-width:100%;max-height:78vh;border-radius:12px;border:1px solid var(--line)}
+#shot figcaption{color:var(--mut);margin-top:10px;font-size:13px}
+#sideToggle{display:none}
+@media (max-width:760px){#side{width:auto;right:12px;max-height:52vh;top:auto;bottom:12px}#info{top:62px;max-height:40vh}#tools{bottom:auto;top:12px;left:12px;right:auto}#tour{bottom:auto;top:60px;padding:12px 14px}
+  #sideToggle{display:block;float:right;margin:0 0 0 8px;padding:6px 10px;font-size:12px}
+  #side.collapsed>.sec{display:none}#side.collapsed header .sub{display:none}#side.collapsed header{border-bottom:0}
+  #tour .g6{grid-template-columns:repeat(3,1fr)}#tour p{font-size:12.5px}#tour h3{font-size:16px}}
+</style>
+<aside id="info" class="panel" aria-live="polite"><button class="x" id="infoX" aria-label="Cerrar ficha">✕</button><div id="infoBody"></div></aside>
+<div id="tools" class="panel">
+  <button class="btn" id="spinBtn" aria-pressed="false">Girar 360°</button>
+  <button class="btn" id="shotBtn">Captura</button>
+</div>
+<section id="tour" class="panel" aria-live="polite">
+  <div class="pg"><i id="tBar"></i></div>
+  <div class="stp" id="tStep"></div>
+  <h3 id="tTitle"></h3>
+  <p id="tText"></p>
+  <div class="grid g6">
+    <button class="btn" id="tPrev">‹ Anterior</button>
+    <button class="btn" id="tPlay">Pausar</button>
+    <button class="btn" id="tNext">Siguiente ›</button>
+    <button class="btn" id="tVoice" aria-pressed="false">Voz: no</button>
+    <select class="btn" id="tRate" aria-label="Velocidad de la voz" title="Velocidad de la voz"><option value="1">x1</option><option value="1.25">x1,25</option><option value="1.5">x1,5</option><option value="1.75">x1,75</option><option value="2">x2</option></select>
+    <button class="btn" id="tExit">Salir</button>
+  </div>
+</section>
+<div id="shot" role="dialog" aria-label="Captura"><figure><img id="shotImg" alt="Captura del modelo 3D"><figcaption>Clic derecho (o mantené presionado) sobre la imagen y elegí «Guardar imagen». Tocá fuera para cerrar.</figcaption></figure></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const DATA = {"note": "Geometria extraida de la lamina L02 (DXF) y lam. 03/07 del PFC. Niveles de gradas interpretados por bandas de 0,50 m.", "boxes": [[281.94, 128.21, 325.44, 130.71, -2.0, "rambla"], [281.94, 130.71, 289.94, 131.21, -2.0, "grada"], [289.94, 130.71, 291.94, 131.21, -1.85, "E1"], [291.94, 130.71, 299.94, 131.21, -2.0, "grada"], [299.94, 130.71, 303.94, 131.21, -2.0, "E2"], [303.94, 130.71, 307.94, 131.71, -2.0, "grada"], [307.94, 130.71, 309.94, 131.71, -1.85, "E3"], [309.94, 130.71, 323.94, 131.21, -2.0, "grada"], [281.94, 131.21, 282.44, 132.21, -2.0, "grada"], [282.44, 131.21, 289.94, 131.71, -1.85, "grada"], [289.94, 131.21, 291.94, 131.71, -1.7, "E1"], [291.94, 131.21, 294.44, 131.71, -1.85, "grada"], [294.44, 131.21, 295.94, 131.71, -2.0, "grada"], [295.94, 131.21, 299.94, 131.71, -1.85, "grada"], [299.94, 131.21, 303.94, 131.71, -1.85, "E2"], [309.94, 131.21, 317.94, 131.71, -2.0, "grada"], [317.94, 131.21, 323.94, 131.71, -1.85, "grada"], [282.44, 131.71, 287.94, 132.21, -1.85, "grada"], [287.94, 131.71, 289.94, 132.21, -1.7, "grada"], [289.94, 131.71, 291.94, 132.21, -1.55, "E1"], [291.94, 131.71, 294.44, 132.21, -1.7, "grada"], [294.44, 131.71, 294.94, 132.21, -2.0, "grada"], [294.94, 131.71, 299.94, 132.21, -1.7, "grada"], [299.94, 131.71, 303.94, 132.21, -1.7, "E2"], [307.94, 131.71, 309.94, 132.21, -1.7, "E3"], [309.94, 131.71, 315.94, 132.21, -1.7, "grada"], [315.94, 131.71, 317.94, 132.71, -2.0, "grada"], [317.94, 131.71, 319.94, 132.21, -1.85, "grada"], [319.94, 131.71, 322.94, 132.21, -1.7, "grada"], [322.94, 131.71, 323.44, 132.21, -1.85, "grada"], [323.44, 131.71, 323.94, 132.21, -1.7, "grada"], [323.94, 131.71, 324.44, 133.21, -1.85, "grada"], [287.94, 132.21, 289.94, 132.71, -1.55, "grada"], [289.94, 132.21, 291.94, 132.71, -1.4, "E1"], [291.94, 132.21, 299.94, 132.71, -1.55, "grada"], [299.94, 132.21, 303.94, 132.71, -1.55, "E2"], [307.94, 132.21, 309.94, 132.71, -1.55, "E3"], [309.94, 132.21, 314.94, 132.71, -1.55, "grada"], [314.94, 132.21, 315.94, 132.71, -1.7, "grada"], [317.94, 132.21, 323.94, 132.71, -1.55, "grada"], [287.94, 132.71, 289.94, 133.21, -1.4, "grada"], [289.94, 132.71, 291.94, 133.71, -1.25, "E1"], [291.94, 132.71, 295.94, 133.21, -1.55, "grada"], [295.94, 132.71, 299.94, 133.21, -1.4, "grada"], [299.94, 132.71, 303.94, 133.21, -1.4, "E2"], [307.94, 132.71, 309.94, 133.21, -1.4, "E3"], [309.94, 132.71, 323.94, 133.21, -1.4, "grada"], [281.94, 133.21, 289.94, 134.71, -1.25, "grada"], [291.94, 133.21, 299.94, 134.21, -1.25, "grada"], [299.94, 133.21, 303.94, 133.71, -1.25, "E2"], [307.94, 133.21, 309.94, 133.71, -1.25, "E3"], [309.94, 133.21, 315.44, 134.21, -1.25, "grada"], [289.94, 133.71, 291.94, 134.71, -1.1, "E1"], [299.94, 133.71, 303.94, 134.21, -1.1, "E2"], [307.94, 133.71, 309.94, 134.21, -1.1, "E3"], [291.94, 134.21, 295.94, 134.71, -1.25, "grada"], [299.94, 134.21, 303.94, 134.71, -0.95, "E2"], [307.94, 134.21, 309.94, 134.71, -0.95, "E3"], [309.94, 134.21, 314.94, 134.71, -0.95, "grada"], [314.94, 134.21, 315.44, 134.71, -1.25, "grada"], [281.94, 134.71, 285.94, 135.21, -1.25, "grada"], [285.94, 134.71, 289.94, 135.21, -0.8, "grada"], [289.94, 134.71, 291.94, 135.21, -0.95, "E1"], [291.94, 134.71, 295.94, 135.21, -0.8, "grada"], [299.94, 134.71, 303.94, 135.21, -0.8, "E2"], [303.94, 134.71, 307.94, 135.71, -0.8, "grada"], [307.94, 134.71, 309.94, 135.21, -0.8, "E3"], [281.94, 135.21, 283.94, 137.71, -0.65, "grada"], [285.94, 135.21, 289.94, 135.71, -0.65, "grada"], [289.94, 135.21, 291.94, 135.71, -0.8, "E1"], [291.94, 135.21, 293.94, 135.71, -0.65, "grada"], [293.94, 135.21, 295.94, 136.21, -0.8, "grada"], [299.94, 135.21, 303.94, 135.71, -0.65, "E2"], [307.94, 135.21, 309.94, 135.71, -0.65, "E3"], [285.94, 135.71, 289.94, 136.21, -0.5, "grada"], [289.94, 135.71, 291.94, 136.21, -0.65, "E1"], [291.94, 135.71, 293.94, 136.21, -0.5, "grada"], [299.94, 135.71, 303.94, 136.21, -0.5, "E2"], [303.94, 135.71, 307.94, 136.21, -0.5, "grada"], [307.94, 135.71, 309.94, 136.21, -0.5, "E3"], [285.94, 136.21, 289.94, 136.71, -0.35, "grada"], [289.94, 136.21, 291.94, 136.71, -0.5, "E1"], [291.94, 136.21, 299.94, 136.71, -0.35, "grada"], [299.94, 136.21, 303.94, 136.71, -0.35, "E2"], [303.94, 136.21, 307.94, 136.71, -0.35, "grada"], [307.94, 136.21, 309.94, 136.71, -0.35, "E3"], [283.94, 136.71, 287.94, 137.71, -0.2, "grada"], [287.94, 136.71, 289.94, 137.71, -0.35, "grada"], [289.94, 136.71, 291.94, 137.71, -0.35, "E1"], [291.94, 136.71, 295.94, 137.71, -0.2, "grada"], [295.94, 136.71, 299.94, 137.71, -0.35, "grada"], [299.94, 136.71, 303.94, 137.71, -0.2, "E2"], [303.94, 136.71, 307.94, 137.71, -0.2, "grada"], [307.94, 136.71, 309.94, 137.21, -0.2, "E3"], [307.94, 137.21, 309.94, 138.21, -0.05, "E3"], [281.94, 137.71, 293.94, 138.21, -0.05, "grada"], [293.94, 137.71, 295.94, 138.21, -0.2, "grada"], [295.94, 137.71, 299.94, 138.21, -0.05, "grada"], [299.94, 137.71, 303.94, 138.21, -0.05, "E2"], [303.94, 137.71, 305.94, 138.21, -0.2, "grada"], [305.94, 137.71, 307.94, 138.21, -0.05, "grada"]], "stairs": [{"id": "E1", "x0": 289.94, "x1": 291.94, "y0": 130.08, "y1": 137.71}, {"id": "E2", "x0": 299.94, "x1": 303.94, "y0": 130.71, "y1": 138.56}, {"id": "E3", "x0": 307.94, "x1": 309.94, "y0": 130.2, "y1": 138.21}], "canteros": [{"id": "CV1", "x0": 271.06, "y0": 135.34, "x1": 275.81, "y1": 138.34, "top": 0.15, "area": 14.25}, {"id": "CV2", "x0": 276.06, "y0": 132.34, "x1": 287.81, "y1": 133.09, "top": 0.15, "area": 8.81}, {"id": "CV3", "x0": 284.06, "y0": 135.34, "x1": 285.81, "y1": 136.59, "top": -0.15, "area": 2.2}, {"id": "CV4", "x0": 296.04, "y0": 134.31, "x1": 299.84, "y1": 136.09, "top": -0.3, "area": 6.76}, {"id": "CV5", "x0": 304.04, "y0": 131.81, "x1": 307.84, "y1": 134.59, "top": -0.75, "area": 10.56}, {"id": "CV6", "x0": 312.06, "y0": 138.35, "x1": 317.81, "y1": 139.29, "top": 0.05, "area": 5.4}, {"id": "CV7", "x0": 315.21, "y0": 133.34, "x1": 324.4, "y1": 134.51, "top": -0.75, "area": 10.86}], "lamps": [{"id": "F1", "x": 271.16, "y": 131.47, "z": 0.1}, {"id": "F2", "x": 277.96, "y": 139.6, "z": 0.02}, {"id": "F3", "x": 282.32, "y": 131.47, "z": -2.0}, {"id": "F4", "x": 293.83, "y": 139.6, "z": 0.02}, {"id": "F5", "x": 294.63, "y": 131.47, "z": -2.0}, {"id": "F6", "x": 307.68, "y": 131.47, "z": -2.0}, {"id": "F7", "x": 309.7, "y": 139.6, "z": 0.02}, {"id": "F8", "x": 323.35, "y": 131.47, "z": -1.85}, {"id": "F9", "x": 323.81, "y": 139.6, "z": 0.02}], "bollards": [[268.85, 145.24, 0], [268.83, 142.23, 0], [268.23, 140.74, 0], [268.23, 138.24, 0], [268.85, 136.74, 0], [268.85, 135.24, 0], [268.85, 133.74, 0], [268.85, 132.24, 0], [290.16, 146.15, 0], [291.81, 146.15, 0], [295.11, 146.15, 0], [296.76, 146.15, 0], [328.2, 145.08, 0], [327.79, 142.11, 0], [327.58, 140.63, 0], [293.46, 146.15, 1], [298.36, 146.15, 0], [299.96, 146.15, 0], [288.56, 146.15, 0], [286.96, 146.15, 0], [328.07, 143.58, 1], [268.76, 143.71, 1]], "lawns": [[[302.3, 220.74], [301.86, 220.5], [301.5, 220.14], [301.26, 219.74], [301.1, 219.18], [298.02, 155.1], [297.98, 152.94], [298.14, 151.78], [298.42, 150.82], [299.06, 149.34], [299.86, 148.18], [300.9, 147.1], [301.86, 146.38], [302.82, 145.86], [304.26, 145.3], [305.58, 145.06], [322.26, 144.26], [323.9, 144.34], [325.3, 144.66], [326.7, 145.26], [327.74, 145.9], [328.94, 146.98], [329.54, 147.7], [330.3, 148.94], [330.82, 150.22], [331.1, 151.42], [331.26, 153.86], [334.3, 217.18], [334.26, 217.98], [334.06, 218.5], [333.58, 219.06], [333.06, 219.34], [332.46, 219.46], [302.78, 220.86]], [[305.7, 150.66], [308.22, 150.66], [308.3, 150.58], [308.3, 147.06], [308.22, 146.98], [305.7, 146.98], [305.62, 147.06], [305.62, 150.58]], [[313.54, 153.26], [317.26, 153.26], [317.34, 153.18], [317.34, 145.46], [317.26, 145.38], [313.54, 145.38], [313.46, 145.46], [313.46, 153.18]], [[314.62, 188.14], [315.5, 188.14], [316.34, 187.98], [317.06, 187.7], [318.06, 187.06], [318.7, 186.42], [319.18, 185.74], [319.54, 184.9], [319.78, 183.78], [319.78, 183.06], [319.54, 181.94], [319.18, 181.14], [318.78, 180.54], [318.06, 179.78], [317.42, 179.34], [316.3, 178.86], [315.38, 178.7], [314.34, 178.74], [313.66, 178.9], [312.62, 179.38], [311.98, 179.86], [311.26, 180.62], [310.86, 181.26], [310.54, 182.02], [310.34, 183.02], [310.34, 183.82], [310.5, 184.7], [310.9, 185.66], [311.42, 186.42], [312.02, 187.02], [312.82, 187.58], [313.78, 187.98]], [[262.86, 222.7], [262.42, 222.54], [261.82, 222.02], [261.54, 221.46], [261.42, 220.5], [258.38, 156.98], [258.34, 154.78], [258.54, 153.5], [258.9, 152.3], [259.5, 151.1], [260.26, 149.98], [261.18, 149.06], [262.3, 148.22], [263.34, 147.66], [264.58, 147.22], [266.42, 146.94], [282.18, 146.18], [283.54, 146.18], [284.46, 146.26], [285.58, 146.54], [286.78, 147.02], [288.06, 147.78], [289.22, 148.82], [289.9, 149.62], [290.7, 150.94], [291.14, 152.02], [291.46, 153.34], [291.66, 156.62], [294.66, 219.3], [294.62, 219.9], [294.42, 220.38], [294.06, 220.86], [293.66, 221.14], [293.06, 221.34], [264.1, 222.74]], [[281.66, 169.98], [284.98, 169.82], [285.06, 169.74], [284.94, 166.62], [284.9, 166.38], [284.82, 166.3], [281.46, 166.46], [281.38, 166.54], [281.54, 169.86]]], "paseo": [[[303.94, 143.09], [303.94, 143.49], [303.94, 144.09], [303.94, 144.29], [303.54, 144.29], [268.95, 144.29], [268.95, 140.86], [273.34, 140.86], [273.34, 140.46], [273.34, 138.46], [275.94, 138.46], [275.94, 138.21], [279.79, 138.21], [279.79, 139.11], [281.09, 139.11], [281.09, 138.96], [302.79, 139.06], [302.79, 139.51], [304.09, 139.51], [304.09, 139.45], [309.44, 139.45], [309.41, 139.55], [307.94, 139.55], [307.94, 139.7], [309.42, 139.7], [310.0, 139.6], [309.94, 139.42], [309.94, 139.05], [310.84, 139.05], [310.84, 142.29], [310.84, 142.29], [310.84, 142.69], [310.64, 142.69], [304.54, 142.69], [304.34, 142.69], [303.94, 142.69]], [[286.89, 143.13], [286.93, 143.14], [286.91, 143.14], [286.91, 143.14], [287.56, 143.13], [287.56, 143.24], [286.89, 143.24]], [[286.86, 143.12], [286.86, 143.18], [286.85, 143.22], [287.6, 143.22], [287.59, 143.18], [287.59, 143.12]], [[286.9, 142.44], [286.9, 142.44], [286.88, 142.47], [286.88, 142.47], [286.88, 142.48], [286.87, 142.49], [286.87, 142.49], [286.86, 142.48], [286.86, 142.48], [286.9, 142.45], [286.9, 142.44], [286.93, 142.48], [286.94, 142.48], [287.32, 142.6]], [[301.15, 143.55], [301.15, 143.55], [301.17, 143.55], [301.17, 143.53], [301.84, 143.53], [301.84, 143.55], [301.88, 143.55], [301.88, 143.55]], [[301.79, 142.77], [301.79, 142.87], [301.8, 142.87], [301.82, 143.46], [301.16, 143.45]], [[301.86, 142.87], [301.87, 142.87], [301.85, 142.79], [301.85, 142.79], [301.85, 142.79], [301.85, 142.76], [301.81, 142.79], [301.81, 142.79], [301.85, 142.82], [301.85, 142.82], [301.86, 142.87], [301.86, 142.87]], [[301.14, 143.45], [301.14, 143.5], [301.15, 143.45], [301.85, 143.45], [301.85, 143.44], [301.85, 143.45]], [[286.88, 142.5], [286.92, 142.47], [286.92, 142.47], [286.88, 142.5]], [[286.89, 142.6], [286.89, 142.96], [286.89, 143.01], [286.89, 142.97], [286.91, 142.97], [286.91, 142.6], [286.9, 142.56], [286.9, 142.6]], [[301.82, 143.29], [301.83, 143.33], [301.83, 143.29], [301.83, 143.29], [301.84, 143.29], [301.84, 142.92], [301.83, 142.88], [301.83, 142.92], [301.82, 142.92]], [[283.94, 139.86], [283.94, 139.71], [281.94, 139.71], [279.94, 139.71], [279.94, 139.86]], [[281.09, 139.46], [281.09, 139.21], [278.84, 139.21], [273.44, 139.21], [273.44, 139.46], [277.69, 139.46], [277.66, 139.6], [278.26, 139.6], [278.22, 139.46], [278.23, 139.46]], [[294.08, 145.94], [283.03, 145.94], [268.95, 146.62], [268.99, 145.24], [269.19, 145.24], [268.99, 145.24], [268.98, 144.69], [294.08, 144.69], [294.08, 145.09]], [[302.19, 145.94], [294.48, 145.94], [294.48, 144.89], [294.48, 144.69], [303.74, 144.69], [303.94, 144.69], [304.34, 144.69], [304.34, 144.29], [304.34, 143.89], [304.34, 143.29], [304.34, 143.09], [304.74, 143.09], [310.64, 143.09], [311.44, 143.09], [327.77, 143.09], [328.2, 146.03], [322.68, 144.04], [305.61, 144.86], [305.61, 144.86]], [[327.71, 142.69], [311.44, 142.69], [311.24, 142.69], [311.24, 142.29], [311.24, 139.05], [311.79, 139.05], [311.79, 139.57], [318.09, 139.57], [318.09, 139.04], [325.79, 139.02], [325.79, 139.27], [327.09, 139.27], [327.09, 138.37]], [[319.11, 141.1], [319.33, 141.1], [319.33, 141.5], [323.91, 141.5], [323.91, 141.1], [323.51, 141.1], [323.51, 140.09], [323.51, 139.58], [324.1, 139.6], [323.51, 139.58], [323.51, 139.1], [319.51, 139.1], [319.11, 139.1]], [[319.53, 141.08], [323.48, 141.08], [323.48, 140.16], [323.48, 139.13], [321.51, 139.13], [319.53, 139.13]], [[281.94, 138.21], [281.49, 138.21], [281.49, 138.56], [290.94, 138.61], [290.94, 138.71], [290.94, 138.86], [291.94, 138.86], [291.94, 138.71], [291.94, 138.61], [302.79, 138.66], [302.79, 139.06], [281.09, 138.96], [281.09, 138.21], [275.94, 138.21], [275.94, 137.81], [275.94, 135.21], [277.94, 135.21], [277.94, 135.36], [281.19, 135.36], [281.19, 135.21], [280.44, 135.21], [280.44, 134.71], [273.44, 134.71], [273.44, 135.21], [270.94, 135.21], [270.94, 138.06], [268.95, 138.06], [268.95, 129.5], [270.44, 129.66], [270.44, 130.06], [281.14, 130.06], [281.14, 132.21], [278.74, 132.21], [278.74, 131.96], [270.44, 131.96], [270.44, 132.21], [275.94, 132.21], [275.94, 133.21], [282.54, 133.21], [282.54, 134.81], [281.54, 134.81], [281.54, 135.21], [281.94, 135.21]], [[275.94, 134.46], [275.94, 134.21], [270.94, 134.21], [270.94, 134.46]], [[300.99, 139.04], [302.14, 139.04], [302.14, 139.4], [300.99, 139.4]]], "exist": [[[220.02, 225.98], [220.02, 191.7], [248.7, 190.3], [249.78, 190.3], [250.54, 190.58], [250.94, 190.94], [251.22, 191.42], [251.38, 192.06], [252.98, 221.18], [252.94, 221.94], [252.86, 222.22], [252.62, 222.66], [252.1, 223.14], [251.66, 223.34], [251.22, 223.42], [221.86, 224.82], [221.86, 224.9], [222.06, 224.9], [222.06, 224.98], [221.86, 224.98], [221.86, 225.1], [251.22, 223.7], [251.86, 223.54], [252.54, 223.1], [252.82, 222.78], [253.1, 222.3], [253.26, 221.58], [251.66, 192.14], [251.54, 191.54], [251.34, 191.1], [250.82, 190.5], [249.94, 190.06], [248.78, 190.02], [220.02, 191.42], [220.02, 184.82], [249.1, 183.46], [249.58, 183.34], [250.1, 183.06], [250.5, 182.7], [250.82, 182.22], [250.98, 181.78], [251.06, 181.18], [248.98, 143.3], [248.86, 142.38], [248.5, 141.7], [248.02, 141.22], [247.46, 140.94], [247.02, 140.82], [246.06, 140.82], [220.02, 142.1], [220.02, 135.5], [246.38, 134.26], [247.14, 134.02], [247.54, 133.74], [247.86, 133.42], [248.18, 132.9], [248.34, 132.3], [248.34, 131.98], [268.94, 131.98], [268.94, 132.06], [268.86, 132.06], [268.74, 132.18], [268.82, 132.34], [268.94, 132.34], [268.94, 133.58], [268.86, 133.58], [268.74, 133.7], [268.86, 133.86], [268.94, 133.86], [268.94, 135.06], [268.86, 135.06], [268.74, 135.18], [268.82, 135.34], [268.94, 135.34], [268.94, 136.58], [268.86, 136.58], [268.74, 136.7], [268.86, 136.86], [268.94, 136.86], [268.94, 138.02], [268.54, 138.06], [268.54, 140.82], [268.94, 140.86], [268.94, 142.06], [268.86, 142.06], [268.7, 142.22], [268.82, 142.34], [268.94, 142.34], [268.94, 143.54], [268.74, 143.5], [268.62, 143.62], [268.66, 143.82], [268.94, 143.82], [268.94, 145.06], [268.86, 145.06], [268.74, 145.18], [268.82, 145.34], [268.94, 145.34], [268.94, 146.54], [265.94, 146.7], [264.62, 146.94], [263.38, 147.38], [261.94, 148.18], [261.06, 148.86], [259.98, 149.98], [259.22, 151.1], [258.58, 152.46], [258.22, 153.7], [258.06, 154.94], [258.1, 156.94], [261.18, 221.06], [261.34, 221.66], [261.62, 222.14], [262.06, 222.58], [262.38, 222.78], [263.1, 223.02], [264.06, 223.02], [292.94, 221.62], [293.46, 221.5], [294.18, 221.06], [294.54, 220.66], [294.86, 219.98], [294.94, 219.34], [291.74, 153.42], [291.42, 152.02], [290.94, 150.86], [290.26, 149.7], [289.34, 148.58], [288.26, 147.62], [287.1, 146.9], [285.9, 146.38], [284.42, 146.02], [284.42, 145.94], [286.94, 145.94], [286.86, 146.18], [286.98, 146.26], [287.1, 146.18], [287.02, 145.94], [288.54, 145.94], [288.46, 146.18], [288.58, 146.26], [288.7, 146.18], [288.62, 145.94], [290.14, 145.94], [290.06, 146.18], [290.18, 146.26], [290.3, 146.18], [290.22, 145.94], [291.78, 145.94], [291.7, 146.14], [291.82, 146.26], [291.98, 146.14], [291.9, 145.94], [293.34, 145.94], [293.3, 146.18], [293.42, 146.3], [293.54, 146.3], [293.66, 146.18], [293.62, 145.94], [295.1, 145.94], [295.1, 146.02], [295.02, 146.06], [295.02, 146.18], [295.1, 146.26], [295.26, 146.18], [295.18, 145.94], [296.74, 145.94], [296.66, 146.18], [296.78, 146.26], [296.9, 146.18], [296.82, 145.94], [298.34, 145.94], [298.26, 146.18], [298.38, 146.26], [298.5, 146.18], [298.42, 145.94], [299.94, 145.94], [299.86, 146.18], [299.98, 146.26], [300.1, 146.18], [300.02, 145.94], [302.06, 145.94], [302.06, 146.02], [301.78, 146.14], [300.78, 146.9], [299.62, 148.1], [298.9, 149.14], [298.18, 150.74], [297.86, 151.78], [297.7, 153.02], [297.74, 154.86], [300.78, 218.34], [300.86, 219.34], [301.18, 220.1], [301.58, 220.58], [302.22, 220.98], [302.9, 221.14], [332.42, 219.74], [332.9, 219.66], [333.54, 219.38], [334.1, 218.86], [334.26, 218.62], [334.5, 218.1], [334.58, 217.26], [331.5, 153.1], [331.38, 151.54], [331.06, 150.14], [330.5, 148.82], [329.86, 147.74], [329.06, 146.78], [328.26, 146.06], [328.14, 145.18], [328.26, 145.18], [328.34, 145.02], [328.26, 144.94], [328.1, 144.94], [327.94, 143.7], [328.14, 143.74], [328.26, 143.62], [328.26, 143.5], [328.14, 143.38], [327.86, 143.42], [327.7, 142.22], [327.86, 142.22], [327.94, 142.06], [327.82, 141.94], [327.66, 141.98], [327.5, 140.74], [327.62, 140.74], [327.74, 140.58], [327.62, 140.46], [327.46, 140.5], [327.1, 138.14], [327.1, 137.86], [327.38, 137.86], [327.46, 137.78], [323.14, 108.22], [323.14, 108.02], [331.02, 107.7], [331.1, 107.62], [331.1, 107.3], [331.02, 107.22], [323.14, 107.54], [322.66, 107.58], [322.58, 107.66], [325.58, 128.1], [325.38, 128.1], [322.62, 109.14], [322.42, 107.42], [357.82, 105.78], [360.26, 119.54], [360.38, 119.7], [420.02, 139.18], [420.02, 225.98], [375.62, 225.98], [374.14, 194.62], [374.02, 194.14], [373.7, 193.54], [373.14, 193.02], [372.66, 192.78], [372.18, 192.66], [342.18, 194.1], [341.42, 194.42], [340.9, 194.9], [340.7, 195.18], [340.46, 195.74], [340.42, 196.94], [341.82, 225.98]]], "camaras": [{"id": "C1", "x": 280.44, "y": 138.66}, {"id": "C2", "x": 303.44, "y": 138.86}, {"id": "C3", "x": 326.44, "y": 138.82}], "garitas": [{"id": "G1", "x": 287.22, "y": 141.54, "r": 1.98}, {"id": "G2", "x": 301.5, "y": 141.86, "r": 1.98, "tgi": true}], "pergola": {"x0": 313.66, "y0": 145.66, "x1": 317.06, "y1": 153.06}};
+window.addEventListener('error', e => { const l = document.getElementById('load'); l.style.display = 'grid'; l.textContent = 'No se pudo cargar el modelo: ' + e.message; });
+
+// ---------------- utilidades ----------------
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 2) => (v < 0 ? '−' : (v > 0 ? '+' : '±')) + Math.abs(v).toFixed(d).replace('.', ',');
+const num = (v, d = 2) => v.toFixed(d).replace('.', ',');
+const OX = 300, OY = 135;
+const V = (X, Y, z) => new THREE.Vector3(X - OX, z, -(Y - OY));
+const toPort = c => (c + 3.5) * 2.36 / 1.44;
+const toCota = H => -3.5 + H * 1.44 / 2.36;
+const xNorth = Y => 324.42 + (Y - 121.80) * (326.81 - 324.42) / (138.23 - 121.80);
+
+
+// ---------------- fichas (datos del PFC) ----------------
+const SRC = 'PFC Burgos · Kloster · Marín · Méndez, UTN FRCU 2026';
+const INFO = {
+  pav: { t: 'Pavimento existente del predio', s: 'Lám. 01 · implantación general', p: 'Pavimentos y circulaciones del ex Frigorífico que la intervención conserva.' },
+  paseo: { t: 'Paseo superior de adoquines', s: 'PFC 6.7 · lám. 08', k: [['Cota', '±0,00 (referencia del proyecto)'], ['Pendiente transversal', '1,5 % hacia la canaleta'], ['Solado', 'adoquín sobre base granular'], ['Bordes', 'confinamiento y franjas podotáctiles']], p: 'Da continuidad a la costanera existente. El agua de lluvia escurre hacia la canaleta con rejilla y el colector subsuperficial.' },
+  rio: { t: 'Río Gualeguaychú', s: 'PFC 4.1.4 · Tabla 7', k: [['Lecho frente al muro', '−3,50'], ['Nivel habitual (1,90 m)', '−2,34'], ['Alerta (3,50 m)', '−1,36'], ['Evacuación (3,80 m)', '−1,18'], ['Máximo histórico (5,44 m)', '−0,18']], p: 'Cotas locales estimadas con una relación proporcional entre la lectura del puerto y una medición de campo (1,44 m de agua con 2,36 m en el puerto). Es una estimación preliminar, a verificar en el proyecto ejecutivo.' },
+  rambla: { t: 'Última losa · plataforma inferior', s: 'PFC 6.1.4 · lám. 02', k: [['Cota', '−2,00'], ['Losa', 'H°A° H-30 · e = 0,20 m'], ['Voladizo', '1,00 m sobre el muro de gaviones'], ['Con río habitual', '0,34 m sobre el agua']], p: 'Paseo lineal de borde, en contacto con el río. La última losa cubre el coronamiento del muro sin apoyarse en él (junta de espuma de polietileno de 3 cm).' },
+  grada: lv => ({ t: 'Grada-asiento', s: 'PFC 6.1.4 / 6.5.1 · lám. 02', k: [['Nivel de huella', fmt(lv)], ['Losa', 'H°A° H-30 · ADN 420 · e = 0,20 m'], ['Vigas', '0,20 m de ancho en contrahuellas'], ['Apoyo', 'H° de limpieza 5 cm + broza al 95 % Proctor'], ['Sobrecarga', '5 kN/m² (paseo peatonal)']], p: 'Gradas de huella amplia que funcionan como asientos frente al río. Las cotas se tomaron de la lámina 02 por bandas de 0,50 m.' }),
+  escalera: k => ({ t: 'Escalera de circulación ' + k, s: 'Lám. 02 · circulación vertical (rojo)', k: [['Desnivel', '±0,00 → −2,00'], ['Contrahuella', '0,15 m'], ['Huella', '≈ 0,50 m'], ['Material', 'H°A° con terminación antideslizante']], p: 'Escaleras de paso directo entre el paseo superior y la última losa; la central (E2) atraviesa toda la escalinata.' }),
+  broza: { t: 'Relleno de broza compactada', s: 'PFC 6.3.2 · lám. 03', k: [['Material', 'broza A-2-4(0)'], ['Compactación', 'capas de 15 a 20 cm al 95 % Proctor modificado'], ['Presión admisible adoptada', '300 kN/m²']], p: 'Base sobre la que apoyan el hormigón de limpieza, las vigas y las losas de la escalinata.' },
+  tabique: { t: 'Tabique lateral T1', s: 'PFC 6.5.5', k: [['Material', 'H°A° H-30'], ['Revestimiento', 'laja de piedra San Luis']], p: 'Contiene el terreno en el borde sur, donde terminan los escalones.' },
+  tabiqueN: { t: 'Tabique de contención norte', s: 'PFC 6.5.5 · lám. 07', k: [['Altura', 'variable, máx. 2,00 m'], ['Material', 'H°A° H-30'], ['Revestimiento', 'laja San Luis']], p: 'Contiene el terreno existente junto a la rampa accesible.' },
+  tramo: (n, L, dz, i, nv) => ({ t: 'Rampa accesible · ' + n, s: 'PFC 6.5.4 · lám. 07', k: [['Largo', num(L) + ' m'], ['Desnivel', num(dz) + ' m'], ['Pendiente', num(i) + ' %'], ['Niveles', nv], ['Ancho libre', '1,20–1,53 m'], ['Losa', 'H°A° H-30 · e = 0,12 m · Ø8 c/20']], p: 'Cuatro tramos y tres descansos con pendientes según la Ordenanza 12.568/2021 y la Ley 24.314, terminación peinada con mortero antideslizante y barandas a ambos lados.' }),
+  descanso: (n, z) => ({ t: 'Rampa accesible · ' + n, s: 'Lám. 07', k: [['Nivel', fmt(z)], ['Losa', 'H°A° e = 0,12 m']], p: 'Descanso horizontal entre tramos de la rampa.' }),
+  gavSup: { t: 'Muro de gaviones · nivel superior', s: 'PFC 6.4.3 · lám. 03', k: [['Cajas', '1,00 × 1,00 × 1,00 m'], ['Cotas', '−3,23 a −2,23'], ['Malla', 'alambre galvanizado con recubrimiento polimérico'], ['Relleno', 'piedra basáltica']], p: 'Verificado con GAWAC 3.0 para el nivel habitual del río y para una bajante rápida.' },
+  gavInf: { t: 'Muro de gaviones · nivel inferior', s: 'PFC 6.4.3 · lám. 03', k: [['Cajas', '2,00 × 1,00 × 0,50 m'], ['Cotas', '−3,73 a −3,23'], ['Altura total del muro', '1,50 m']], p: 'Base del muro, más ancha hacia el cauce.' },
+  colch: { t: 'Colchoneta de gaviones', s: 'PFC 6.4.3 · lám. 03', k: [['Espesor', '0,23 m'], ['Apoyo', 'cota −3,96 sobre geotextil'], ['Avance hacia el cauce', '2,00 m']], p: 'Protege el pie del muro frente a la socavación.' },
+  geomem: { t: 'Trasdós drenante', s: 'Lám. 03', k: [['Relleno drenante', 'separado del muro por geotextil'], ['Geomembrana', 'PEAD, entre el relleno y el terreno/broza']], p: 'Disipa la subpresión en el escenario de bajante rápida.' },
+  baranda: { t: 'Baranda metálica', s: 'Lám. 11', k: [['Material', 'acero galvanizado, pintado negro'], ['Altura', '0,90–1,00 m']], p: 'En la rampa, a ambos lados, en el borde de la última losa y en el muelle. Mismo modelo que la baranda existente de la zona portuaria.' },
+  muelle: { t: 'Muelle lateral (existente)', s: 'Lám. 01 · PFC 6.2.1 / 6.8.1', k: [['Frente al río', '≈ 35,5 m (lám. 01)'], ['Lado hacia la escalinata', '≈ 21,0 m (lám. 01)'], ['Cota del tablero', '±0,00 (supuesto: a nivel del paseo)'], ['Estructura', 'tablero de H° sobre pilotes con riostras']], p: 'Estructura existente en el extremo libre del muro. La propuesta le suma baranda, franja podotáctil, bancos de hormigón en el remate, bicicleteros y columnas de iluminación. Los pilotes, vigas y riostras se representan en forma esquemática a partir de fotografías: no fueron relevados.' },
+  estSolar: { t: 'Estación solar existente', s: 'PFC 6.9.3 · Plan Energético Sustentable', p: 'Estación solar del predio del Ex Frigorífico (Plan Energético Sustentable de la Municipalidad). Es el modelo que sigue la estructura de paneles del proyecto. Platea según la lámina; estructura esquemática según el render.' },
+  chimenea: { t: 'Chimenea de ladrillo (existente)', s: 'Ex Frigorífico · lám. 01 y render', k: [['Base en planta', '3,68 × 3,68 m (lám. 01)'], ['Altura total', '18,00 m'], ['Material', 'ladrillo a la vista']], p: 'Chimenea del ex Frigorífico en el parque, frente a la escalinata. Volumen esquemático: la ubicación y la base salen de la planta.' },
+  casilla: { t: 'Casilla del muelle', s: 'Relevamiento fotográfico', p: 'Construcción existente sobre el muelle. Volumen esquemático según la foto del lugar.' },
+  bici: { t: 'Bicicletero', s: 'PFC 6.8.1', k: [['Modelo', 'U invertida, caño de acero galvanizado'], ['Capacidad', '2 bicicletas por módulo']], p: 'Módulos sobre el muelle lateral. Ubicación indicativa: las láminas no la definen.' },
+  bancoH: { t: 'Banco de hormigón', s: 'PFC 6.8.1', p: 'Modelo lineal sin respaldo: placa de hormigón premoldeado sobre dos soportes, en el remate del muelle. Ubicación indicativa.' },
+  farolM: { t: 'Columna de iluminación del muelle', s: 'PFC 6.2.1 · 6.9.2', k: [['Equipo', 'mismo farol solar del frente costero'], ['Columna', '4,00 m']], p: 'El informe prevé iluminación también en el muelle. Ubicación indicativa: las láminas no la definen.' },
+  barandaEx: { t: 'Baranda existente', s: 'Costanera existente', p: 'Borde del paseo existente al sur de la intervención.' },
+  cantero: c => ({ t: 'Cantero ' + c.id, s: 'PFC 6.8 · lám. 02', k: [['Superficie vegetada', num(c.area) + ' m²'], ['Borde superior (aprox.)', fmt(c.top)], ['Material', 'H°A° revestido con laja San Luis'], ['Se inunda desde', 'lectura ' + num(Math.max(0, toPort(c.top))) + ' m en el puerto']], p: 'Especies según su nivel: ' + ({ bajo: 'sarandí colorado, sarandí blanco y acacia café (hidrófilas, toleran quedar bajo el agua).', medio: 'salvia de la costa, al frente.', alto: 'árbol del pito y sen del campo (se inundan con menor frecuencia).' })[zoneOf(c)] }),
+  especies: c => INFO.cantero(c),
+  canaleta: { t: 'Drenaje del paseo superior', s: 'PFC 6.6 · lám. 09', k: [['Colector', 'PEAD corrugado Ø160 mm, i = 1 %'], ['Caudal de diseño', '9,28 l/s'], ['Paralela', 'manguera ranurada de PP Ø110 mm'], ['Descarga', 'tres cámaras al río']], p: 'Capta el agua de lluvia del paseo y la que infiltra por las juntas de los adoquines.' },
+  camara: id => ({ t: 'Cámara de inspección ' + id, s: 'PFC 6.6.5–6.6.6 · lám. 09', k: [['Tipo', id === 'C2' ? 'cámara central' : 'cámara extrema'], ['Material', 'H°A°'], ['Función', 'inspección y descarga al río']] }),
+  garita: { t: 'Garita circular', s: 'Lám. 08', p: 'Pieza existente del paseo superior que se conserva.' },
+  garitaTGI: { t: 'Garita con tablero e inversor', s: 'PFC 6.9.3 · lám. 13', k: [['Aloja', 'TGI, inversor + MPPT y baterías'], ['Baterías', '4 × 5,12 kWh'], ['Salida', '220 V CA a los faroles']], p: 'De día los paneles cargan las baterías; de noche el inversor alimenta los faroles.' },
+  pergola: { t: 'Estructura con bancos y paneles solares', s: 'PFC 6.9.3 · lám. 13', k: [['Estructura', '7,40 × 3,40 m'], ['Paneles', '6 × 580 Wp (2,278 × 1,134 m)'], ['Uso', 'sombra y bancos']], p: 'Genera la energía de los nueve faroles del frente costero.' },
+  bancos: { t: 'Bancos', s: 'PFC 6.8.1 · lám. 10', p: 'Bancos de descanso bajo la estructura de soporte de los paneles solares.' },
+  bolardo: { t: 'Bolardo', s: 'Lám. 08', p: 'Impiden el ingreso de vehículos al paseo; algunos son removibles para servicio.' },
+  farol: L => ({ t: 'Farol ' + L.id, s: 'PFC 6.9.2 · lám. 13', k: [['Equipo', 'LED ornamental SULED (Suluz) 60 W'], ['Columna', '4,00 m'], ['Eficiencia', '120 lm/W · 2700 K'], ['Protección', 'IP66 · IK08'], ['Fila', L.y > 138 ? 'paseo superior' : 'plataforma inferior'], ['Cota de la base', fmt(L.z)]], p: 'Alimentado con energía solar. Luz cálida, que afecta menos a la fauna de la ribera.' }),
+  edifH: { t: 'Edificio H · Bolsería', s: 'Ex Frigorífico Gualeguaychú', p: 'Volumen esquemático. El análisis patológico del PFC (esclerometría, ultrasonido y carbonatación) se hizo sobre este edificio.' },
+  edifP: { t: 'Edificio principal', s: 'Ex Frigorífico Gualeguaychú', p: 'Volumen esquemático, gemelo del edificio H, con la segunda torre.' },
+  pasarela: { t: 'Pasarela entre edificios', s: 'Ex Frigorífico', p: 'Volumen esquemático.' },
+  actual: { t: 'Estado actual', s: 'PFC 2.1 · problemática', p: 'Muro de contención derrumbado y talud erosionado en un tramo de unos 38 m, zona crítica de inestabilidad del frente costero (representación esquemática).' },
+  excav: { t: 'Excavación', s: 'PFC 6.1.5 / 6.3.1', k: [['Fondo', '−3,96 (apoyo de la colchoneta)'], ['Ejecución', 'en bajante, sin ataguía, con bombeo']], p: 'Se profundiza de forma continua y en el menor tiempo posible: es la parte más expuesta a una suba del río.' },
+};
+
+// ---------------- render ----------------
+const stageEl = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.localClippingEnabled = true;
+stageEl.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 3000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.495; controls.minDistance = 3; controls.maxDistance = 450;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+// ---------------- cielo y luces ----------------
+const skyU = { top: { value: new THREE.Color('#3f7fc1') }, bot: { value: new THREE.Color('#cfe3f0') }, sun: { value: new THREE.Vector3(0, 1, 0) }, glow: { value: new THREE.Color('#fff2d6') } };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, uniforms: skyU,
+  vertexShader: 'varying vec3 vp;void main(){vp=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: 'uniform vec3 top,bot,glow,sun;varying vec3 vp;void main(){float h=clamp(vp.y*1.6+.08,0.,1.);vec3 c=mix(bot,top,pow(h,.7));float s=max(dot(vp,normalize(sun)),0.);c+=glow*(pow(s,600.)*2.+pow(s,8.)*.25);gl_FragColor=vec4(c,1.);}'
+}));
+scene.add(sky);
+const hemi = new THREE.HemisphereLight(0xdfefff, 0x6d6a5a, 0.55); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dd, 2.2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 500 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+scene.fog = new THREE.Fog(0xcfe3f0, 260, 1100);
+
+// ---------------- texturas de lienzo ----------------
+function ctex(w, h, draw, rep = 1) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.encoding = THREE.sRGBEncoding; t.repeat.set(rep, rep); return t;
+}
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function noise(g, w, h, base, amp, n = 9000, sz = 2) { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { const v = (rnd() - .5) * amp; g.fillStyle = `rgba(${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${v > 0 ? 255 : 0},${Math.abs(v)})`; g.fillRect(rnd() * w, rnd() * h, sz * rnd() + .5, sz * rnd() + .5); } }
+const T = {
+  conc: ctex(512, 512, (g, w, h) => { noise(g, w, h, '#a7a39a', .12, 16000); g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2; for (let i = 0; i <= 2; i++) { g.beginPath(); g.moveTo(0, i * h / 2); g.lineTo(w, i * h / 2); g.stroke(); } }),
+  concL: ctex(256, 256, (g, w, h) => { noise(g, w, h, '#cfccc4', .1, 6000); for (let y = 6; y < h; y += 14) { g.fillStyle = 'rgba(0,0,0,.05)'; g.fillRect(0, y, w, 3); } }),
+  adoq: ctex(512, 512, (g, w, h) => { g.fillStyle = '#6e6a66'; g.fillRect(0, 0, w, h); const s = 32; for (let y = -s; y < h + s; y += s) for (let x = -s * 2; x < w + s * 2; x += s * 2) { const off = ((y / s) % 2) * s; for (const [dx, dy, ww, hh] of [[0, 0, 2 * s - 3, s / 2 - 3], [0, s / 2, s - 3, s / 2 - 3]]) { const v = 150 + rnd() * 50 | 0; g.fillStyle = `rgb(${v},${v - 8},${v - 18})`; g.fillRect(x + off + dx, y + dy, ww, hh); } } }),
+  gab: ctex(256, 256, (g, w, h) => { g.fillStyle = '#3a3936'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const v = 90 + rnd() * 70 | 0; g.fillStyle = `rgb(${v},${v - 4},${v - 10})`; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 7 + rnd() * 12, 5 + rnd() * 9, rnd() * 3, 0, 7); g.fill(); } g.strokeStyle = 'rgba(200,210,215,.55)'; g.lineWidth = 2; for (let x = 0; x <= w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }),
+  laja: ctex(256, 256, (g, w, h) => { g.fillStyle = '#5b4e40'; g.fillRect(0, 0, w, h); let y = 0; while (y < h) { const hh = 18 + rnd() * 26; let x = -rnd() * 40; while (x < w) { const ww = 30 + rnd() * 60; const v = rnd(); g.fillStyle = v < .4 ? `hsl(30,${20 + rnd() * 20}%,${55 + rnd() * 15}%)` : v < .75 ? `hsl(40,${10 + rnd() * 15}%,${62 + rnd() * 12}%)` : `hsl(15,${25 + rnd() * 20}%,${45 + rnd() * 12}%)`; g.fillRect(x + 2, y + 2, ww - 4, hh - 4); x += ww; } y += hh; } }),
+  grass: ctex(256, 256, (g, w, h) => noise(g, w, h, '#5f8a3e', .25, 14000, 2)),
+  soil: ctex(128, 128, (g, w, h) => noise(g, w, h, '#4a3a2a', .3, 3000, 3)),
+  ground: ctex(512, 512, (g, w, h) => { noise(g, w, h, '#8f8a81', .12, 16000); g.strokeStyle = 'rgba(0,0,0,.12)'; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(0, i * h / 4); g.lineTo(w, i * h / 4); g.moveTo(i * w / 4, 0); g.lineTo(i * w / 4, h); g.stroke(); } }),
+  bank: ctex(256, 256, (g, w, h) => noise(g, w, h, '#6d6151', .3, 8000, 3)),
+  old: ctex(256, 256, (g, w, h) => { g.fillStyle = '#6b6357'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 22) for (let x = (y / 22 % 2) * 20; x < w; x += 40) { const v = 95 + rnd() * 50 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.fillRect(x + 1, y + 1, 38, 20); } }),
+};
+function facade(color, rows, cols) { return ctex(512, 512, (g, w, h) => { g.fillStyle = color; g.fillRect(0, 0, w, h); noise(g, w, h, 'rgba(0,0,0,0)', .08, 5000); for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = c * w / cols + w / cols * .22, y = r * h / rows + h / rows * .2; g.fillStyle = '#2b3338'; g.fillRect(x, y, w / cols * .56, h / rows * .55); g.strokeStyle = 'rgba(255,255,255,.25)'; g.strokeRect(x, y, w / cols * .56, h / rows * .55); } }); }
+T.fac = facade('#a7a49c', 4, 6);
+// normal de agua (ruido suave)
+const waterN = (() => { const s = 256, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'); const img = g.createImageData(s, s); const hgt = new Float32Array(s * s); for (let k = 0; k < 40; k++) { const fx = (1 + rnd() * 6 | 0), fy = (1 + rnd() * 6 | 0), ph = rnd() * 6.28, a = 1 / (fx + fy); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) hgt[y * s + x] += a * Math.sin((fx * x + fy * y) / s * 6.283 + ph); } for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = y * s + x, dx = hgt[y * s + (x + 1) % s] - hgt[i], dy = hgt[((y + 1) % s) * s + x] - hgt[i]; const nx = -dx * 3, ny = -dy * 3, nz = 1, l = Math.hypot(nx, ny, nz); img.data[i * 4] = (nx / l * .5 + .5) * 255; img.data[i * 4 + 1] = (ny / l * .5 + .5) * 255; img.data[i * 4 + 2] = (nz / l * .5 + .5) * 255; img.data[i * 4 + 3] = 255; } g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+
+// coordenadas de textura en metros (proyeccion por cara)
+function worldUV(geo, size = 1, mesh) {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv || new THREE.BufferAttribute(new Float32Array(p.count * 2), 2);
+  const off = mesh ? mesh.position : new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) + off.x, y = p.getY(i) + off.y, z = p.getZ(i) + off.z, ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    let u, v; if (ay >= ax && ay >= az) { u = x; v = z; } else if (ax >= az) { u = z; v = y; } else { u = x; v = y; }
+    uv.setXY(i, u / size, v / size);
+  }
+  geo.setAttribute('uv', uv); uv.needsUpdate = true;
+}
+
+// ---------------- materiales ----------------
+const clip = [];   // planos de corte (se cargan al activar el corte)
+const lin = c => new THREE.Color(c).convertSRGBToLinear();
+const M = (o) => { const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: .9, metalness: 0 }, o)); if (o.color !== undefined) m.color = lin(o.color); m.clippingPlanes = clip; return m; };
+const mat = {
+  conc: M({ map: T.conc }), stair: M({ map: T.concL, color: 0xf2efe6 }), rambla: M({ map: T.conc, color: 0xdedbd2 }),
+  adoq: M({ map: T.adoq }), gab: M({ map: T.gab }), laja: M({ map: T.laja }), soil: M({ map: T.soil }), grass: M({ map: T.grass }),
+  ground: M({ map: T.ground }), bank: M({ map: T.bank }), old: M({ map: T.old }), white: M({ color: 0xf2f2ee, roughness: .6 }),
+  black: M({ color: 0x1b1d1f, roughness: .45, metalness: .6 }), steel: M({ color: 0x8c9297, roughness: .4, metalness: .7 }),
+  wood: M({ color: 0x8a6440, roughness: .8 }), panel: M({ color: 0x1b2a44, roughness: .25, metalness: .5 }), grate: M({ color: 0x4b4f52, roughness: .5, metalness: .6 }),
+  fac: M({ map: T.fac }), facDark: M({ color: 0x7d7a73 }), roof: M({ color: 0x8b4a36, roughness: .8 }),
+  ramp: M({ map: T.concL, color: 0xe8d9cf }), broza: M({ color: 0xb89b6e }), geo: M({ color: 0x2f2f2f }),
+  lens: new THREE.MeshStandardMaterial({ color: lin(0xfff1d0), emissive: 0x000000, roughness: .3 }),
+};
+const water = new THREE.MeshPhongMaterial({ color: lin(0x41625a), specular: lin(0x3a4a4a), shininess: 70, transparent: true, opacity: .9, normalMap: waterN, normalScale: new THREE.Vector2(.6, .6), depthWrite: false });
+water.normalMap.repeat.set(40, 40);
+water.clippingPlanes = clip;
+
+// ---------------- registro de elementos con ficha ----------------
+const pickables = [], groups = {};
+function G(name) { if (!groups[name]) { groups[name] = new THREE.Group(); groups[name].name = name; scene.add(groups[name]); } return groups[name]; }
+function reg(mesh, info) { mesh.userData.info = info; pickables.push(mesh); return mesh; }
+function box(x0, y0, x1, y1, zb, zt, m, grp, uvs = 1, shadow = true) {
+  const g = new THREE.BoxGeometry(Math.abs(x1 - x0), Math.max(.005, zt - zb), Math.abs(y1 - y0));
+  const me = new THREE.Mesh(g, m); me.position.copy(V((x0 + x1) / 2, (y0 + y1) / 2, (zb + zt) / 2));
+  worldUV(g, uvs, me); me.castShadow = shadow; me.receiveShadow = true; G(grp).add(me); return me;
+}
+// prisma desde un poligono en planta (X,Y) entre zb y zt (zt puede ser funcion de X,Y para superficies inclinadas)
+function prism(pts, zb, zt, m, grp, uvs = 1) {
+  const n = pts.length, pos = [], idx = [];
+  const top = pts.map(([X, Y]) => typeof zt === 'function' ? zt(X, Y) : zt);
+  const sh = new THREE.Shape(pts.map(([X, Y]) => new THREE.Vector2(X, Y)));
+  const tri = THREE.ShapeUtils.triangulateShape(sh.getPoints(), []);
+  const push = (X, Y, z) => { pos.push(X - OX, z, -(Y - OY)); return pos.length / 3 - 1; };
+  const cw = THREE.ShapeUtils.isClockWise(pts.map(p => new THREE.Vector2(p[0], p[1])));
+  for (const t of tri) { const a = push(...pts[t[0]], top[t[0]]), b = push(...pts[t[1]], top[t[1]]), c = push(...pts[t[2]], top[t[2]]); cw ? idx.push(a, c, b) : idx.push(a, b, c); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; const a = push(...pts[i], zb), b = push(...pts[j], zb), c = push(...pts[j], top[j]), d = push(...pts[i], top[i]); cw ? idx.push(a, c, b, a, d, c) : idx.push(a, b, c, a, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  worldUV(g, uvs); const me = new THREE.Mesh(g, m); me.castShadow = true; me.receiveShadow = true; G(grp).add(me); return me;
+}
+function rail(points, h, grp, info) { // baranda negra: pasamanos y parantes cada 1,5 m
+  const gr = G(grp); const P = points.map(([X, Y, z]) => V(X, Y, z));
+  for (let i = 0; i < P.length - 1; i++) {
+    const a = P[i], b = P[i + 1], L = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(.5);
+    for (const hh of [h, h * .5]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, L, 6), mat.black); t.position.copy(mid).add(new THREE.Vector3(0, hh, 0)); t.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()); t.castShadow = true; gr.add(t); if (info) reg(t, info); }
+    const k = Math.max(1, Math.round(L / 1.5)); for (let j = 0; j <= k; j++) { if (j === 0 && i > 0) continue; const p = a.clone().lerp(b, j / k); const s = new THREE.Mesh(new THREE.CylinderGeometry(.022, .022, h, 6), mat.black); s.position.copy(p).add(new THREE.Vector3(0, h / 2, 0)); s.castShadow = true; gr.add(s); }
+  }
+}
+
+// ---------------- terreno, rio y entorno ----------------
+const LAND_TOP = 0.0;
+const YM = 128.23; // linea del frente: al sur, el muelle sobre pilotes
+function clipY(poly, y0) { const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], ia = a[1] >= y0, ib = b[1] >= y0; if (ia) o.push(a); if (ia !== ib) { const t = (y0 - a[1]) / (b[1] - a[1]); o.push([a[0] + t * (b[0] - a[0]), y0]); } } return o; }
+for (const p of DATA.exist) reg(prism(clipY(p, YM), -4.6, LAND_TOP, mat.ground, 'entorno', 4), INFO.pav);
+// franja oeste (paseo existente hasta el borde del rio) y faja del paseo superior
+reg(prism([[268.95, 129.2], [281.56, 129.2], [281.56, 146.3], [268.95, 146.3]], -4.6, 0.12, mat.ground, 'entorno', 4), INFO.pav);
+reg(prism([[281.56, 138.21], [327.0, 138.21], [327.4, 146.3], [281.56, 146.3]], -4.6, 0.0, mat.ground, 'entorno', 4), INFO.pav);
+// paseo de adoquines (lam. 08) sobre el terreno
+for (const p of DATA.paseo) { if (p.length < 4) continue; reg(prism(p, 0.0, 0.035, mat.adoq, 'paseo', 2), INFO.paseo); }
+reg(prism([[281.94, 138.21], [326.9, 138.21], [327.0, 139.6], [281.94, 139.6]], 0, 0.035, mat.adoq, 'paseo', 2), INFO.paseo);
+// cespedes (plazoletas)
+DATA.lawns.forEach((p, i) => { const big = p.length > 20 && i !== 3; const me = prism(p, 0, big ? 0.06 : 0.25, big ? mat.grass : mat.laja, 'entorno', 3); me.receiveShadow = true; });
+// muro existente del frente oeste (piedra) visto desde el rio
+box(268.95, 129.0, 281.56, 129.2, -3.6, 0.12, mat.old, 'entorno', 1.5);
+// lecho del rio: −3,50 frente al muro, desciende suavemente hacia el centro del cauce
+{ const g = new THREE.PlaneGeometry(1200, 420, 60, 42); g.rotateX(-Math.PI / 2); g.translate(0, 0, 210 - 9);
+  const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const Y = OY - p.getZ(i); p.setY(i, -3.5 - Math.min(2.5, Math.max(0, 126 - Y) * 0.03)); }
+  g.computeVertexNormals(); worldUV(g, 6); const bed = new THREE.Mesh(g, mat.bank); bed.receiveShadow = true; G('rio').add(bed); }
+// agua
+const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(1400, 420), water);
+waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(0, -2.34, 210 - 100); waterMesh.renderOrder = 2; G('rio').add(waterMesh);
+reg(waterMesh, INFO.rio);
+
+// ---------------- escalinata (lam. 02): gradas, escaleras y rambla baja ----------------
+const levelBoxes = [];
+for (const [x0, y0, x1, y1, lv, k] of DATA.boxes) {
+  const m = k === 'rambla' ? mat.rambla : (k[0] === 'E' ? mat.stair : mat.conc);
+  const me = box(x0, y0, x1, y1, -2.20, lv, m, 'estructura', 1.2);
+  levelBoxes.push({ x0, y0, x1, y1, lv, k, me });
+  reg(me, k === 'rambla' ? INFO.rambla : k[0] === 'E' ? INFO.escalera(k) : INFO.grada(lv));
+}
+// aristas de gradas (lineas finas, aspecto de plano)
+{ const pos = []; for (const b of levelBoxes) { const [x0, y0, x1, y1, z] = [b.x0, b.y0, b.x1, b.y1, b.lv + .002]; pos.push(...V(x0, y0, z).toArray(), ...V(x1, y0, z).toArray()); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x575650, transparent: true, opacity: .55, clippingPlanes: clip })); G('estructura').add(ln); }
+// relleno de broza bajo la escalinata y hormigon de limpieza
+reg(box(281.94, 130.21, 326.2, 138.21, -3.73, -2.20, mat.broza, 'estructura', 2, false), INFO.broza);
+// tabiques laterales (T1 sur y tabique norte bajo la rampa), revestidos con laja San Luis
+reg(box(281.56, 129.21, 281.94, 138.21, -2.4, 0.15, mat.laja, 'estructura', 1), INFO.tabique);
+{ const pts = [[xNorth(129.2), 129.2], [xNorth(138.21), 138.21], [xNorth(138.21) + .25, 138.21], [xNorth(129.2) + .25, 129.2]]; reg(prism(pts, -2.4, 0.0, mat.laja, 'estructura', 1), INFO.tabiqueN); }
+// terreno al norte del tabique (explanada existente)
+prism([[xNorth(YM) + .25, YM], [xNorth(138.21) + .25, 138.21], [330, 138.21], [330, YM]], -4.6, 0.0, mat.ground, 'entorno', 4);
+// terreno de fondo: todo el predio y su entorno es tierra firme; el rio solo pasa frente a la escalinata y el muelle
+// (cubre los huecos del rayado de pavimento existente de la lam. 01, 8 cm por debajo de los pavimentos)
+prism([[-400, 135.5], [220.02, 135.5], [246.38, 134.26], [248.34, 131.98], [268.94, 131.98], [268.95, 129.2], [281.56, 129.2], [281.56, 138.21],
+  [xNorth(138.21) + .25, 138.21], [xNorth(YM) + .25, YM], [386.5, YM], [421.26, 139.59], [1000, 139.59], [1000, 700], [-400, 700]], -4.6, -0.08, mat.ground, 'entorno', 4);
+
+const muLights = [];
+// ---------------- muelle lateral existente (lam. 01 + fotos del lugar) ----------------
+// contorno: capa 04-C.En vista / pavimento existente de la lam. 01. Estructura bajo el tablero esquematica (fotos).
+const MU = [[xNorth(YM), YM], [322.42, 107.42], [357.82, 105.78], [360.32, 119.62], [386.5, YM]]; // antihorario
+const muM = { deck: M({ map: T.conc, color: 0xd3cfc5 }), beam: M({ color: 0x45423d, roughness: .9 }), pile: M({ color: 0x7c786f, roughness: .85 }),
+  brace: M({ color: 0x3b3531, roughness: .55, metalness: .45 }), curb: M({ map: T.concL, color: 0xe4e1d9 }), podo: M({ color: 0xd9b026, roughness: .7 }) };
+function beam(p, q, zb, zt, w, m, grp, info) { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); const g = new THREE.BoxGeometry(L, zt - zb, w);
+  const me = new THREE.Mesh(g, m); me.position.copy(V((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (zb + zt) / 2)); me.rotation.y = Math.atan2(q[1] - p[1], q[0] - p[0]);
+  worldUV(g, 1.2, me); me.castShadow = true; me.receiveShadow = true; G(grp).add(me); if (info) reg(me, info); return me; }
+function strut(a, b, r, m, grp, info) { const A = V(...a), B = V(...b), L = A.distanceTo(B); const me = new THREE.Mesh(new THREE.CylinderGeometry(r, r, L, 6), m);
+  me.position.copy(A).add(B).multiplyScalar(.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize()); me.castShadow = true; G(grp).add(me); if (info) reg(me, info); return me; }
+function inset(P, d) { const n = P.length; return P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n];
+  const n1 = norm2([-(p[1] - a[1]), p[0] - a[0]]), n2 = norm2([-(b[1] - p[1]), b[0] - p[0]]); const k = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+  return [p[0] + d * (n1[0] + n2[0]) / k, p[1] + d * (n1[1] + n2[1]) / k]; }); }
+function norm2(v) { const l = Math.hypot(v[0], v[1]); return [v[0] / l, v[1] / l]; }
+function inPoly(X, Y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > Y) !== (yj > Y) && X < (xj - xi) * (Y - yi) / (yj - yi) + xi) c = !c; } return c; }
+{ const grp = 'muelle', info = INFO.muelle;
+  // tablero de hormigon (cota supuesta ±0,00) y vigas de borde hacia el agua
+  reg(prism(MU, -0.32, 0.0, muM.deck, grp, 3), info);
+  const W = MU.slice(0, 5); // lados al agua: A-B, B-C, C-D, D-G
+  const I1 = inset(MU, .17), I2 = inset(MU, .45), IC = inset(MU, .11);
+  for (let i = 0; i < 4; i++) { beam(I1[i], I1[i + 1], -0.90, -0.02, .34, muM.beam, grp, info); beam(IC[i], IC[i + 1], 0.0, 0.12, .22, muM.curb, grp, info); }
+  // muro de piedra existente bajo el tablero, sobre la linea del frente
+  beam([xNorth(YM) + .3, YM - .12], [386.2, YM - .12], -3.7, -0.32, .25, mat.old, grp, INFO.muelle);
+  // pilotes: hileras de borde cada ~4,2 m con cepo horizontal y cruces de San Andres; grilla interior cada ~4,4 m
+  const piles = [];
+  for (let i = 0; i < 4; i++) { const a = I2[i], b = I2[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 4.2));
+    const row = []; for (let j = 0; j <= n; j++) row.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]);
+    for (let j = 0; j < row.length; j++) { if (!(i > 0 && j === 0)) piles.push(row[j]);
+      if (j < row.length - 1) { const p = row[j], q = row[j + 1]; beam(p, q, -2.05, -1.80, .22, muM.beam, grp, info);
+        const o = [I1[i][0] - I2[i][0], I1[i][1] - I2[i][1]]; const pp = [p[0] + o[0] * .7, p[1] + o[1] * .7], qq = [q[0] + o[0] * .7, q[1] + o[1] * .7];
+        strut([...pp, -1.82], [...qq, -0.92], .035, muM.brace, grp, info); strut([...pp, -0.92], [...qq, -1.82], .035, muM.brace, grp, info); } } }
+  const rows = {};
+  for (let Y = 110.2; Y < YM - 1.5; Y += 4.2) for (let X = 326.6; X < 386; X += 4.4) {
+    if (!inPoly(X, Y, inset(MU, 2.2))) continue; piles.push([X, Y]); (rows[Y.toFixed(1)] = rows[Y.toFixed(1)] || []).push([X, Y]); }
+  for (const k in rows) { const r = rows[k]; for (let j = 0; j < r.length - 1; j++) beam(r[j], r[j + 1], -0.90, -0.32, .3, muM.beam, grp, info); }
+  for (const [X, Y] of piles) reg(box(X - .18, Y - .18, X + .18, Y + .18, -4.2, -0.90, muM.pile, grp, 1), info);
+  // baranda (mismo modelo de la costanera) sobre el cordon
+  rail(IC.slice(0, 5).map(([X, Y]) => [X, Y, 0.12]), .9, grp, INFO.baranda);
+  // franja podotactil de prevencion (lam. 01/02, capa MU-PODOTACTIL-PREVENCION)
+  prism([[327.01, 137.84], [327.41, 137.84], [323.07, 108.02], [322.67, 108.04]], 0, 0.014, muM.podo, 'paseo', 1);
+  prism([[322.67, 108.04], [331.03, 107.67], [331.03, 107.27], [322.62, 107.64]], 0, 0.014, muM.podo, 'paseo', 1);
+  // casilla existente (foto del lugar): paneles claros con montantes oscuros y techo a cuatro aguas
+  { const T_cas = ctex(256, 256, (g, w, h) => { g.fillStyle = '#e8e7e2'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a4c50';
+      for (const x of [0, 82, 168, 248]) g.fillRect(x, 0, 8, h); g.fillRect(0, 0, w, 14); g.fillRect(0, h - 22, w, 22);
+      g.fillStyle = '#2c3036'; g.fillRect(98, 70, 56, 66); g.strokeStyle = '#d9d8d2'; g.lineWidth = 4; g.strokeRect(98, 70, 56, 66); g.beginPath(); g.moveTo(126, 70); g.lineTo(126, 136); g.stroke(); });
+    const cx = 348.0, cy = 119.0, hw = 1.2, H = 2.75;
+    const mw = M({ map: T_cas }); const cas = new THREE.Mesh(new THREE.BoxGeometry(2 * hw, H, 2 * hw), mw); cas.position.copy(V(cx, cy, .12 + H / 2)); cas.castShadow = true; cas.receiveShadow = true; G(grp).add(cas); reg(cas, INFO.casilla);
+    const base = box(cx - hw - .05, cy - hw - .05, cx + hw + .05, cy + hw + .05, 0, .12, muM.beam, grp, 1); reg(base, INFO.casilla);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(hw * 1.62, .75, 4), M({ color: 0x3d3f43, roughness: .6, metalness: .3 })); roof.rotation.y = Math.PI / 4; roof.position.copy(V(cx, cy, .12 + H + .37)); roof.castShadow = true; G(grp).add(roof); reg(roof, INFO.casilla);
+    const door = box(cx - hw - .02, cy - .45, cx - hw, cy + .45, .12, 2.15, M({ color: 0x2a2d31 }), grp, 1); reg(door, INFO.casilla); }
+  // mobiliario de la propuesta (ubicacion indicativa): bancos en el remate, bicicleteros y dos columnas de iluminacion
+  for (const X of [336, 342, 348]) { const Y = 108.7; reg(box(X - 1, Y - .23, X + 1, Y + .23, .38, .46, muM.curb, 'equip', 1), INFO.bancoH);
+    for (const d of [-.7, .7]) reg(box(X + d - .09, Y - .18, X + d + .09, Y + .18, 0, .38, muM.curb, 'equip', 1), INFO.bancoH); }
+  for (let k = 0; k < 4; k++) { const Y = 128.9 + k * 1.05, X0 = 329.0, X1 = 329.8;
+    strut([X0, Y, 0], [X0, Y, .72], .025, mat.steel, 'equip', INFO.bici); strut([X1, Y, 0], [X1, Y, .72], .025, mat.steel, 'equip', INFO.bici); strut([X0, Y, .72], [X1, Y, .72], .025, mat.steel, 'equip', INFO.bici); }
+  for (const [X, Y] of [[324.35, 120.2], [340.5, 107.9]]) { const gr = G('equip'), b0 = V(X, Y, 0);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 4, 10), mat.black); col.position.copy(b0).add(new THREE.Vector3(0, 2, 0)); col.castShadow = true; gr.add(col); reg(col, INFO.farolM);
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(.28, .16, .38, 12), mat.black); head.position.copy(b0).add(new THREE.Vector3(0, 4.15, 0)); gr.add(head); reg(head, INFO.farolM);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .26, 12), mat.lens); lens.position.copy(b0).add(new THREE.Vector3(0, 3.92, 0)); gr.add(lens);
+    const pl = new THREE.PointLight(0xffc27a, 0, 16, 1.6); pl.position.copy(b0).add(new THREE.Vector3(0, 3.7, 0)); gr.add(pl); muLights.push(pl); } }
+
+// ---------------- rampa accesible (lam. 07) ----------------
+const RX0 = 309.94, R1 = [137.01, 138.21], R2 = [135.81, 137.01], R3 = [134.61, 135.81];
+const ramps = [
+  { id: 'T1', pts: [[310.94, R1[0]], [325.24, R1[0]], [325.24, R1[1]], [310.94, R1[1]]], z: X => -0.65 * (X - 310.94) / (325.24 - 310.94), info: INFO.tramo('Tramo 1', 15.30, 0.65, 4.25, '±0,00 / −0,65') },
+  { id: 'D1', pts: [[325.24, R2[0]], [xNorth(R2[0]), R2[0]], [xNorth(R1[1]), R1[1]], [325.24, R1[1]]], z: -0.65, info: INFO.descanso('Descanso 1', -0.65) },
+  { id: 'T2', pts: [[311.64, R2[0]], [325.24, R2[0]], [325.24, R2[1]], [311.64, R2[1]]], z: X => -0.65 - 0.60 * (325.24 - X) / (325.24 - 311.64), info: INFO.tramo('Tramo 2', 13.60, 0.60, 4.41, '−0,65 / −1,25') },
+  { id: 'D2', pts: [[RX0, R3[0]], [311.64, R3[0]], [311.64, R2[1]], [RX0, R2[1]]], z: -1.25, info: INFO.descanso('Descanso 2', -1.25) },
+  { id: 'T3', pts: [[311.64, R3[0]], [325.02, R3[0]], [325.02, R3[1]], [311.64, R3[1]]], z: X => -1.25 - 0.60 * (X - 311.64) / (325.02 - 311.64), info: INFO.tramo('Tramo 3', 13.38, 0.60, 4.48, '−1,25 / −1,85') },
+  { id: 'D3', pts: [[325.02, R3[0]], [xNorth(R3[0]), R3[0]], [xNorth(R3[1]), R3[1]], [325.02, R3[1]]], z: -1.85, info: INFO.descanso('Descanso 3', -1.85) },
+  { id: 'T4', pts: [[xNorth(130.64) - 1.53, 130.64], [xNorth(130.64), 130.64], [xNorth(R3[0]), R3[0]], [xNorth(R3[0]) - 1.53, R3[0]]], z: (X, Y) => -1.85 - 0.15 * (R3[0] - Y) / (R3[0] - 130.64), info: INFO.tramo('Tramo 4', 3.97, 0.15, 3.78, '−1,85 / −2,00') },
+];
+// D2 ocupa el extremo sur entre T2 y T3; el borde oeste (x=309,94) toca la escalera E3
+ramps[3].pts = [[RX0, R3[0]], [311.64, R3[0]], [311.64, R2[1]], [RX0, R2[1]]];
+// T1 arranca en el paseo (x=310,94): franja de acceso a nivel
+prism([[RX0, R1[0]], [310.94, R1[0]], [310.94, R1[1]], [RX0, R1[1]]], -2.2, 0, mat.ramp, 'estructura', 1.2);
+for (const r of ramps) reg(prism(r.pts, -2.2, typeof r.z === 'function' ? r.z : r.z, mat.ramp, 'estructura', 1.2), r.info);
+// barandas de la rampa (a 0,90 m sobre el solado)
+const rz = (id, X, Y) => { const r = ramps.find(q => q.id === id); return typeof r.z === 'function' ? r.z(X, Y) : r.z; };
+rail([[311.2, R1[0], rz('T1', 311.2)], [325.24, R1[0], -0.65]], .9, 'equip', INFO.baranda);
+rail([[311.64, R2[0], -1.25], [325.24, R2[0], -0.65]], .9, 'equip', INFO.baranda);
+rail([[311.64, R3[0], -1.25], [325.02, R3[0], -1.85], [xNorth(R3[0]) - 1.53, R3[0], -1.85], [xNorth(130.64) - 1.53, 130.64, -2.0]], .9, 'equip', INFO.baranda);
+rail([[xNorth(YM) + .12, YM, 0], [xNorth(138.21) + .12, 138.21, 0]], .9, 'equip', INFO.baranda);
+
+// ---------------- muro de gaviones y colchoneta (lam. 03) ----------------
+const XG0 = 281.94, XG1 = xNorth(128.2) - .1;
+reg(box(XG0, 129.21, XG1, 130.21, -3.23, -2.23, mat.gab, 'gaviones', 1), INFO.gavSup);
+reg(box(XG0, 128.21, XG1, 130.21, -3.73, -3.23, mat.gab, 'gaviones', 1), INFO.gavInf);
+reg(box(XG0 - 1, 126.21, XG1 + 1, 130.21, -3.96, -3.73, mat.gab, 'gaviones', 1), INFO.colch);
+reg(box(XG0, 130.21, XG1, 130.26, -3.96, -2.23, mat.geo, 'gaviones', 1, false), INFO.geomem);
+// junta de espuma de polietileno (3 cm) entre gavion y losa
+box(XG0, 129.21, XG1, 130.21, -2.23, -2.20, M({ color: 0xe9e2c8 }), 'gaviones', 1, false);
+// baranda del borde de la rambla
+rail([[XG0 + .1, 128.31, -2.0], [XG1 - .2, 128.31, -2.0]], 1.0, 'equip', INFO.baranda);
+rail([[268.95, 129.32, .12], [281.5, 129.32, .12]], 1.0, 'equip', INFO.barandaEx);
+
+// ---------------- canteros (CV1..CV7) ----------------
+const cantMeshes = [];
+for (const c of DATA.canteros) {
+  // un cantero que cruza el tabique T1 (CV2) se apoya en el terreno del lado oeste y baja hasta la losa del lado de la escalinata
+  const XT = 281.94, cross = c.x0 < XT - .04 && c.x1 > XT;
+  const parts = cross ? [[c.x0, XT, 0.05], [XT, c.x1, -2.2]] : [[c.x0, c.x1, c.x0 < XT - .04 ? 0.05 : -2.2]];
+  const wall = .12, info = INFO.cantero(c); let soil;
+  for (const [a, b, zb] of parts) {
+    const walls = [[a, c.y0, b, c.y0 + wall], [a, c.y1 - wall, b, c.y1]];
+    if (a === c.x0) walls.push([c.x0, c.y0, c.x0 + wall, c.y1]); if (b === c.x1) walls.push([c.x1 - wall, c.y0, c.x1, c.y1]);
+    for (const w of walls) reg(box(w[0], w[1], w[2], w[3], zb, c.top, mat.laja, 'estructura', 1), info);
+    soil = reg(box(Math.max(a, c.x0 + wall), c.y0 + wall, Math.min(b, c.x1 - wall), c.y1 - wall, zb, c.top - .08, mat.soil, 'estructura', 1), info);
+    if (cross && zb < 0) { // franjas entre el cantero y las gradas vecinas (sin escalon en la lamina): se completan a nivel de la grada contigua
+      const lvAt = (Y, X = (a + b) / 2) => { const q = levelBoxes.find(k => X >= k.x0 && X <= k.x1 && Y >= k.y0 && Y <= k.y1); return q ? q.lv : null; };
+      for (const [y0, y1, yr] of [[c.y0 - .2, c.y0, c.y0 - .3], [c.y1, c.y1 + .2, c.y1 + .3]]) {
+        const yy0 = Math.max(y0, ...levelBoxes.filter(k => k.y1 <= c.y0 + .001 && k.x0 < b && k.x1 > a).map(k => k.y1)), yy1 = Math.min(y1, ...levelBoxes.filter(k => k.y0 >= c.y1 - .001 && k.x0 < b && k.x1 > a).map(k => k.y0));
+        const lv = lvAt(yr); if (lv != null) reg(box(a, y0 < c.y0 ? yy0 : c.y1, b, y0 < c.y0 ? c.y0 : yy1, -2.2, lv, mat.conc, 'estructura', 1.2), INFO.grada(lv)); }
+      // franja este, entre el cantero y la primera grada que sigue
+      const xe = Math.min(...levelBoxes.filter(k => k.x0 >= b - .001 && k.y0 < c.y1 && k.y1 > c.y0).map(k => k.x0));
+      if (xe - b > .01 && xe - b < .5) for (const k of levelBoxes.filter(k => k.x0 === xe && k.y0 < c.y1 + .2 && k.y1 > c.y0 - .2)) reg(box(b, Math.max(k.y0, c.y0 - .2), xe, Math.min(k.y1, c.y1 + .2), -2.2, k.lv, mat.conc, 'estructura', 1.2), INFO.grada(k.lv)); } }
+  cantMeshes.push({ c, soil });
+}
+
+// ---------------- vegetacion de canteros (esquematica, segun PFC 6.8.2) ----------------
+const SPEC = {
+  bajo: [{ n: 'Sarandí colorado', c: 0x4f7a34, f: 0xf3f1e4, h: 1.3 }, { n: 'Sarandí blanco', c: 0x6c8f43, f: 0xb9c98a, h: 1.2 }, { n: 'Acacia café', c: 0x587f36, f: 0xf2c230, h: 1.1 }],
+  medio: [{ n: 'Salvia de la costa', c: 0x5d8040, f: 0xb79ad8, h: .8 }],
+  alto: [{ n: 'Árbol del pito', c: 0x456d31, f: 0xf7f5ee, h: 1.4 }, { n: 'Sen del campo', c: 0x5f8a36, f: 0xf0c02b, h: 1.3 }],
+};
+function zoneOf(c) { return c.top <= -0.7 ? 'bajo' : c.top <= -0.1 ? 'medio' : 'alto'; }
+{ const veg = G('veg'); const geoB = new THREE.IcosahedronGeometry(.5, 1), geoF = new THREE.IcosahedronGeometry(.07, 0);
+  for (const { c } of cantMeshes) { const list = SPEC[zoneOf(c)]; const area = (c.x1 - c.x0) * (c.y1 - c.y0); const n = Math.round(area * 2.2);
+    for (let i = 0; i < n; i++) { const s = list[i % list.length]; const X = c.x0 + .25 + rnd() * (c.x1 - c.x0 - .5), Y = c.y0 + .25 + rnd() * (c.y1 - c.y0 - .5); const sc = (.55 + rnd() * .5) * s.h;
+      const b = new THREE.Mesh(geoB, M({ color: s.c, roughness: 1 })); b.scale.set(sc * .9, sc, sc * .9); b.position.copy(V(X, Y, c.top - .08 + sc * .45)); b.castShadow = true; veg.add(b); reg(b, INFO.especies(c));
+      for (let k = 0; k < 5; k++) { const f = new THREE.Mesh(geoF, M({ color: s.f, roughness: .8 })); const a = rnd() * 6.28, r = sc * .4; f.position.copy(b.position).add(new THREE.Vector3(Math.cos(a) * r, sc * (.1 + rnd() * .35), Math.sin(a) * r)); veg.add(f); } } } }
+
+// ---------------- paseo superior: drenaje, garitas, faroles, mobiliario ----------------
+// canaleta con rejilla y camaras C1..C3 (lam. 09)
+reg(box(281.0, 138.75, 326.4, 139.0, 0.0, 0.045, mat.grate, 'paseo', .3, false), INFO.canaleta);
+for (const c of DATA.camaras) reg(box(c.x - .5, c.y - .5, c.x + .5, c.y + .5, 0, .05, mat.grate, 'paseo', .3, false), INFO.camara(c.id));
+// garitas circulares
+for (const gt of DATA.garitas) { const gr = G('equip');
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(gt.r, gt.r, 2.7, 48, 1, true), mat.white); body.position.copy(V(gt.x, gt.y, 1.35)); body.castShadow = body.receiveShadow = true; gr.add(body);
+  const roof = new THREE.Mesh(new THREE.CylinderGeometry(gt.r + .35, gt.r + .35, .18, 48), mat.white); roof.position.copy(V(gt.x, gt.y, 2.79)); roof.castShadow = true; gr.add(roof);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(.9, 2.1, .1), mat.black); door.position.copy(V(gt.x, gt.y - gt.r, 1.05)); gr.add(door);
+  reg(body, gt.tgi ? INFO.garitaTGI : INFO.garita); reg(roof, gt.tgi ? INFO.garitaTGI : INFO.garita); }
+// pergola con paneles solares y bancos (lam. 13)
+{ const p = DATA.pergola, gr = G('equip'); const H = 2.8;
+  for (const [X, Y] of [[p.x0 + .15, p.y0 + .15], [p.x1 - .15, p.y0 + .15], [p.x0 + .15, (p.y0 + p.y1) / 2], [p.x1 - .15, (p.y0 + p.y1) / 2], [p.x0 + .15, p.y1 - .15], [p.x1 - .15, p.y1 - .15]]) reg(box(X - .08, Y - .08, X + .08, Y + .08, 0.06, H, mat.steel, 'equip', 1), INFO.pergola);
+  reg(box(p.x0, p.y0, p.x1, p.y1, H, H + .12, mat.steel, 'equip', 1), INFO.pergola);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const pn = new THREE.Mesh(new THREE.BoxGeometry(1.134, .04, 2.278), mat.panel); const X = p.x0 + .25 + .4 + j * 2.05, Y = p.y0 + .26 + 1.14 + i * 2.3; pn.position.copy(V(X, Y, H + .32)); pn.rotation.x = .26; pn.castShadow = true; gr.add(pn); reg(pn, INFO.pergola); }
+  for (const [X0, X1] of [[314.41, 314.86], [315.86, 316.31]]) for (const [Y0, Y1] of [[146.86, 148.86], [149.86, 151.86]]) reg(box(X0, Y0, X1, Y1, .06, .5, mat.wood, 'equip', 1), INFO.bancos); }
+// bolardos
+for (const [X, Y, rem] of DATA.bollards) { const b = new THREE.Mesh(new THREE.CylinderGeometry(.09, .1, .9, 12), rem ? mat.steel : mat.black); b.position.copy(V(X, Y, .45)); b.castShadow = true; G('equip').add(b); reg(b, INFO.bolardo); }
+// faroles solares SULED 60 W sobre columna de 4 m
+const lampLights = [];
+for (const L of DATA.lamps) { const gr = G('equip'); const base = V(L.x, L.y, L.z);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(.06, .09, 4, 10), mat.black); col.position.copy(base).add(new THREE.Vector3(0, 2, 0)); col.castShadow = true; gr.add(col);
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(.28, .16, .38, 12), mat.black); head.position.copy(base).add(new THREE.Vector3(0, 4.15, 0)); gr.add(head);
+  const lens = new THREE.Mesh(new THREE.CylinderGeometry(.22, .22, .26, 12), mat.lens); lens.position.copy(base).add(new THREE.Vector3(0, 3.92, 0)); gr.add(lens);
+  const pl = new THREE.PointLight(0xffc27a, 0, 16, 1.6); pl.position.copy(base).add(new THREE.Vector3(0, 3.7, 0)); gr.add(pl); lampLights.push(pl);
+  const info = INFO.farol(L); reg(col, info); reg(head, info); reg(lens, info); L.mesh = col; }
+
+// ---------------- entorno: edificios del ex Frigorifico y arbolado ----------------
+// fachada segun foto del lugar: hormigon gris envejecido, pilastras, grandes ventanales de carpinteria metalica
+// con paños chicos y zocalo de ladrillo (liston tejuela) en planta baja
+const BAY = 4.286, FL = 5.05;
+const T_bay = ctex(256, 302, (g, w, h) => {
+  g.fillStyle = '#8b877e'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2600; i++) { const v = (rnd() - .5) * .16; g.fillStyle = `rgba(${v > 0 ? 255 : 30},${v > 0 ? 255 : 30},${v > 0 ? 250 : 25},${Math.abs(v)})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  for (let i = 0; i < 22; i++) { const x = rnd() * w, len = h * (.3 + rnd() * .7); const gr = g.createLinearGradient(0, 0, 0, len); gr.addColorStop(0, 'rgba(40,40,35,.28)'); gr.addColorStop(1, 'rgba(40,40,35,0)'); g.fillStyle = gr; g.fillRect(x, 0, 3 + rnd() * 6, len); }
+  g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(0, 0, w * .13, h); g.fillRect(w * .87, 0, w * .13, h);
+  g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(w * .13, 0, 3, h); g.fillRect(w * .87 - 3, 0, 3, h);
+  const x0 = w * .17, x1 = w * .83, y0 = h * .13, y1 = h * .78;
+  g.fillStyle = '#2d363c'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+  const C = 6, R = 6, pw = (x1 - x0) / C, ph = (y1 - y0) / R;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const q = rnd(); g.fillStyle = q < .1 ? '#1a2024' : q < .35 ? '#6f7c82' : q < .6 ? '#8f9ca1' : q < .8 ? '#56636a' : '#a9b4b7'; g.fillRect(x0 + c * pw + 2, y0 + r * ph + 2, pw - 4, ph - 4); }
+  g.strokeStyle = '#5f6264'; g.lineWidth = 3; for (let c = 0; c <= C; c++) { g.beginPath(); g.moveTo(x0 + c * pw, y0); g.lineTo(x0 + c * pw, y1); g.stroke(); } for (let r = 0; r <= R; r++) { g.beginPath(); g.moveTo(x0, y0 + r * ph); g.lineTo(x1, y0 + r * ph); g.stroke(); }
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x0 - 3, y1, x1 - x0 + 6, 5); g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(x0 - 3, y1 + 5, x1 - x0 + 6, 3);
+}, 1);
+const T_brick = ctex(256, 128, (g, w, h) => { g.fillStyle = '#7b4a35'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 10) for (let x = (y / 10 % 2) * 12 - 12; x < w; x += 24) { const v = rnd(); g.fillStyle = `rgb(${100 + v * 35 | 0},${48 + v * 18 | 0},${34 + v * 12 | 0})`; g.fillRect(x + 1, y + 1, 22, 8); } }, 1);
+const mFac = M({ map: T_bay }), mBrick = M({ map: T_brick }), mCap = M({ color: 0xb7b2a8 }), mRed = M({ color: 0x9a4b38 });
+function facBox(x0, y0, x1, y1, z0, z1, side, top, info, bw = BAY, fh = FL) {
+  const me = box(x0, y0, x1, y1, z0, z1, [side, side, top, top, side, side], 'ctx', 1);
+  const g = me.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const wx = p.getX(i) + me.position.x, wy = p.getY(i) + me.position.y, wz = p.getZ(i) + me.position.z;
+    if (Math.abs(n.getY(i)) > .5) uv.setXY(i, wx / 4, wz / 4); else if (Math.abs(n.getX(i)) > .5) uv.setXY(i, (wz - (-(y1 - OY))) / bw, (wy - z0) / fh); else uv.setXY(i, (wx - (x0 - OX)) / bw, (wy - z0) / fh); }
+  uv.needsUpdate = true; return reg(me, info); }
+function building(xs, mirror, name, info) { const Yf = 225.4, D = 30, W = 7 * BAY;
+  const X = (a, b) => mirror ? [xs + W - b, xs + W - a] : [xs + a, xs + b];
+  // cuerpo principal: planta baja + 3 pisos, zocalo de ladrillo y cornisa
+  facBox(...X(0, W).slice(0, 1), Yf, X(0, W)[1], Yf + D, 0, 4 * FL, mFac, mCap, info);
+  const [a0, a1] = X(-.06, W + .06); facBox(a0, Yf - .06, a1, Yf + D + .06, 0, 1.6, mBrick, mBrick, info, 1, 1);
+  facBox(a0, Yf - .15, a1, Yf + D + .15, 4 * FL, 4 * FL + .35, mCap, mCap, info, 30, 1);
+  for (let k = 0; k <= 7; k++) { const xx = mirror ? xs + W - k * BAY : xs + k * BAY; facBox(xx - .28, Yf - .14, xx + .28, Yf, 1.6, 4 * FL, mCap, mCap, info, 30, 30); }
+  // cuerpo alto (dos crujias) con un piso mas y la torre con su linterna
+  const [u0, u1] = X(0, 2 * BAY); facBox(u0, Yf, u1, Yf + 2 * BAY, 4 * FL + .35, 5 * FL + .35, mFac, mCap, info);
+  facBox(u0 - .1, Yf - .1, u1 + .1, Yf + 2 * BAY + .1, 5 * FL + .35, 5 * FL + .65, mCap, mCap, info, 30, 1);
+  const [t0, t1] = X(1.9, 6.7); facBox(t0, Yf + 1.9, t1, Yf + 6.7, 5 * FL + .65, 5 * FL + 4.2, mFac, mCap, info, 2.4, 3.2);
+  const [c0, c1] = X(1.4, 7.2); facBox(c0, Yf + 1.4, c1, Yf + 7.2, 5 * FL + 4.2, 5 * FL + 4.55, mRed, mCap, info, 30, 1);
+  const cx = (t0 + t1) / 2, cy = Yf + 4.3; const lan = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, 1.6, 14), M({ color: 0x4a4744, roughness: .6, metalness: .4 })); lan.position.copy(V(cx, cy, 5 * FL + 5.35)); lan.castShadow = true; G('ctx').add(lan); reg(lan, info);
+  const hat = new THREE.Mesh(new THREE.ConeGeometry(.75, .5, 14), mRed); hat.position.copy(V(cx, cy, 5 * FL + 6.4)); G('ctx').add(hat); }
+building(269.8, false, 'H', INFO.edifH); building(305.8 + 30 - 7 * BAY, true, 'P', INFO.edifP);
+reg(box(299.8, 225.4 + 11.5, 305.8, 225.4 + 14.5, 3 * FL - .3, 3 * FL + 2.2, M({ color: 0xc9c7c0 }), 'ctx', 2), INFO.pasarela);
+{ const gr = G('ctx'); const tg = new THREE.CylinderGeometry(.18, .28, 1, 6), cg = new THREE.IcosahedronGeometry(1, 1);
+  const spots = []; for (let i = 0; i < 13; i++) spots.push([262 + rnd() * 4, 150 + i * 5.6]); for (let i = 0; i < 12; i++) spots.push([337 + rnd() * 5, 150 + i * 5.8]); for (let i = 0; i < 9; i++) spots.push([300 + rnd() * 2, 156 + i * 7]);
+  for (let i = 0; i < 7; i++) spots.push([230 + i * 5, 140 + rnd() * 3]);
+  for (const [X, Y] of spots) { const h = 5 + rnd() * 5; const t = new THREE.Mesh(tg, mat.wood); t.scale.set(1, h * .55, 1); t.position.copy(V(X, Y, h * .275)); t.castShadow = true; gr.add(t);
+    for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(cg, M({ color: new THREE.Color().setHSL(.25 + rnd() * .05, .38, .3 + rnd() * .08), roughness: 1, flatShading: true })); const s = 1.6 + rnd() * 1.6; c.scale.set(s, s * .8, s); c.position.copy(V(X + (rnd() - .5) * 1.6, Y + (rnd() - .5) * 1.6, h * .6 + k * 1.1)); c.castShadow = true; gr.add(c); } } }
+
+
+// ---------------- estacion solar existente (platea de la lam. 01) y chimenea de ladrillo ----------------
+{ const x0 = 305.62, x1 = 308.3, y0 = 146.98, y1 = 150.66, H = 2.6, grp = 'entorno', info = INFO.estSolar;
+  for (const [X, Y] of [[x0 + .2, y0 + .2], [x1 - .2, y0 + .2], [x0 + .2, y1 - .2], [x1 - .2, y1 - .2]]) reg(box(X - .07, Y - .07, X + .07, Y + .07, .25, H, mat.steel, grp, 1), info);
+  reg(box(x0 + .05, y0 + .05, x1 - .05, y1 - .05, H, H + .1, mat.steel, grp, 1), info);
+  for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const pn = new THREE.Mesh(new THREE.BoxGeometry(1.1, .04, 1.62), mat.panel); pn.position.copy(V(x0 + .17 + .55 + j * 1.22, y0 + .2 + .81 + i * 1.66, H + .3)); pn.rotation.x = .26; pn.castShadow = true; G(grp).add(pn); reg(pn, info); }
+  for (const Y of [y0 + .9, y1 - .9]) reg(box(x0 + .5, Y - .2, x1 - .5, Y + .2, .25, .68, mat.wood, grp, 1), info); }
+{ const cx = 283.22, cy = 168.14, grp = 'ctx', info = INFO.chimenea, H0 = .25;
+  const tex = T_brick.clone(); tex.needsUpdate = true; tex.repeat.set(3.4, 16);
+  const mB = M({ map: tex }), mB2 = M({ map: T_brick, color: 0xb59a8c });
+  const sq = (rb, rt, h, z, m) => { const me = new THREE.Mesh(new THREE.CylinderGeometry(rt * Math.SQRT2, rb * Math.SQRT2, h, 4, 1), m); me.rotation.y = Math.PI / 4; me.position.copy(V(cx, cy, z + h / 2)); me.castShadow = true; me.receiveShadow = true; G(grp).add(me); reg(me, info); return me; };
+  sq(1.55, 1.55, 3.0, H0, mB2);          // basamento
+  sq(1.72, 1.72, .35, H0 + 3.0, mB2);    // cornisa del basamento
+  sq(1.3, .95, 13.4, H0 + 3.35, mB);     // fuste troncopiramidal (altura total de la chimenea: 18,00 m)
+  sq(1.1, 1.16, 1.0, H0 + 16.75, mB2); } // coronamiento hasta +18,00
+
+// ---------------- estado actual (etapa 1): talud erosionado y muro derrumbado ----------------
+{ const pts = [[281.94, 129.2], [xNorth(129.2), 129.2], [xNorth(138.21), 138.21], [281.94, 138.21]];
+  reg(prism(pts, -4.6, (X, Y) => Y > 137.5 ? 0 : Y < 129.3 ? -3.0 : -3.0 + (Y - 129.3) / (137.5 - 129.3) * 3.0, mat.bank, 'actual', 3), INFO.actual);
+  for (let i = 0; i < 26; i++) { const X = 283 + rnd() * 41, Y = 127.5 + rnd() * 3.2, s = .5 + rnd() * 1.2; const r = new THREE.Mesh(new THREE.BoxGeometry(s * 1.6, s * .7, s), mat.old); r.position.copy(V(X, Y, -3.3 + rnd() * .6)); r.rotation.set(rnd(), rnd() * 3, rnd() * .6); r.castShadow = true; G('actual').add(r); reg(r, INFO.actual); }
+  reg(box(282.5, 129.0, 292, 129.35, -3.6, -1.2, mat.old, 'actual', 1.5), INFO.actual); reg(box(311, 129.0, 324, 129.35, -3.6, -0.6, mat.old, 'actual', 1.5), INFO.actual); }
+// excavacion (etapa 2): talud 1:1,5 hacia el apoyo de la colchoneta
+{ const pts = [[281.94, 130.26], [xNorth(130.26), 130.26], [xNorth(138.21), 138.21], [281.94, 138.21]];
+  reg(prism(pts, -4.6, (X, Y) => Y > 136.2 ? 0 : -3.96 + (Y - 130.26) / (136.2 - 130.26) * 3.96, mat.bank, 'excav', 3), INFO.excav); }
+
+// ---------------- corte con estratos (lam. 03, perforacion P3) ----------------
+const STRATA = [[0, -0.2, '#a3866b', 'Relleno superficial'], [-0.2, -1.86, '#c49a7d', 'CL · arcilla magra medianamente compacta'], [-1.86, -3.17, '#8c5e43', 'CH · arcilla grasa compacta'], [-3.17, -4.5, '#d9b06a', 'SC · arena arcillosa medio densa'], [-4.5, -5.75, '#a9cf9b', 'CL · arcilla magra compacta'], [-5.75, -7.1, '#6aa46e', 'CL · arcilla magra muy dura'], [-7.1, -8.4, '#3f7d6e', 'CH · arcilla grasa muy dura']];
+const capGroup = new THREE.Group(); scene.add(capGroup);
+function surfAt(X, Y) { // nivel del terreno o de la obra en planta
+  if (Y >= 138.21) return 0; if (X < 281.94) return Y >= 129.2 ? 0.12 : null;
+  const b = levelBoxes.find(q => X >= q.x0 && X <= q.x1 && Y >= q.y0 && Y <= q.y1); if (b) return b.lv;
+  const c = DATA.canteros.find(q => X >= q.x0 && X <= q.x1 && Y >= q.y0 && Y <= q.y1); if (c) return c.top;
+  for (const r of ramps) { const xs = r.pts.map(p => p[0]), ys = r.pts.map(p => p[1]); if (X >= Math.min(...xs) && X <= Math.max(...xs) && Y >= Math.min(...ys) && Y <= Math.max(...ys)) return typeof r.z === 'function' ? r.z(X, Y) : r.z; }
+  return null; }
+function natural(Y) { return Y >= 136.2 ? 0 : Y >= 130.26 ? -3.96 + (Y - 130.26) / (136.2 - 130.26) * 3.96 : Y >= 126.21 ? -3.96 : -3.5 - Math.min(2.5, Math.max(0, 126 - Y) * .03); }
+function buildCap(X) {
+  capGroup.clear(); const quads = {}; const add = (col, y0, y1, zb, zt) => { if (zt - zb < .005) return; (quads[col] = quads[col] || []).push([y0, y1, zb, zt]); };
+  const step = .1;
+  for (let Y = 112; Y < 158; Y += step) { const Ym = Y + step / 2; let top = natural(Ym);
+    const s = surfAt(X, Ym);
+    if (Ym >= 138.21 || (X < 281.94 && Ym >= 129.2)) top = Math.min(top, 0);
+    for (const [a, b, col] of STRATA) { const zt = Math.min(a, top), zb = b; add(col, Y, Y + step, zb, zt); }
+    if (s != null && Ym < 138.21 && X >= 281.94) { // obra: losa 0,20, broza entre losa y excavacion
+      add('#d8d5cc', Y, Y + step, s - .2, s); add('#b89b6e', Y, Y + step, Math.max(natural(Ym), -3.73), s - .2); }
+    if (Ym >= 129.21 && Ym < 130.21) add('#6d6b66', Y, Y + step, -3.23, -2.23);
+    if (Ym >= 128.21 && Ym < 130.21) add('#77756f', Y, Y + step, -3.73, -3.23);
+    if (Ym >= 126.21 && Ym < 130.21) add('#5d5b57', Y, Y + step, -3.96, -3.73);
+    if (Ym < 128.21 || (Ym < 129.2 && X < 281.94)) { const bed = natural(Ym); if (lvl > bed) add('rgba-water', Y, Y + step, bed, lvl); }
+    if (Ym >= 128.21 && Ym < 130.71 && X >= 281.94 && lvl > -2.0) add('rgba-water', Y, Y + step, -2.0, lvl);
+    if (s != null && X >= 281.94 && Ym >= 130.71 && Ym < 138.21 && lvl > s) add('rgba-water', Y, Y + step, s, lvl); }
+  for (const col in quads) { const pos = []; for (const [y0, y1, zb, zt] of quads[col]) { const a = V(X, y0, zb), b = V(X, y1, zb), c = V(X, y1, zt), d = V(X, y0, zt); pos.push(...a.toArray(), ...b.toArray(), ...c.toArray(), ...a.toArray(), ...c.toArray(), ...d.toArray()); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const isW = col === 'rgba-water'; const m = new THREE.MeshBasicMaterial({ color: lin(isW ? 0x3a7f9a : col), side: THREE.DoubleSide, transparent: isW, opacity: isW ? .55 : 1, polygonOffset: true, polygonOffsetFactor: -1 });
+    const me = new THREE.Mesh(g, m); me.renderOrder = isW ? 3 : 1; capGroup.add(me); }
+  { const a = V(X + .01, 130.26, -2.12), b = V(X + .01, 158, -2.12); const g = new THREE.BufferGeometry().setFromPoints([a, b]); capGroup.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x1e6fd9 }))); }
+  for (const L of cutLbls) { const st = STRATA.find(q => q[3] === L.t); if (st) L.p.copy(V(X, 150, (st[0] + st[1]) / 2)); else L.p.copy(V(X, L.Y, L.z)); }
+  capGroup.visible = cutOn; }
+
+
+// ---------------- personas (figuras simples de colores) ----------------
+const PCOL = [0xe5484d, 0x3b82f6, 0xf5b400, 0x22c55e, 0xf97316, 0xa855f7, 0x14b8a6, 0xec4899, 0x0ea5e9, 0xef4444];
+const gPeople = G('gente');
+const geoLeg = new THREE.CylinderGeometry(.06, .06, .86, 6); geoLeg.translate(0, -.43, 0);
+const geoArm = new THREE.CylinderGeometry(.045, .045, .62, 6); geoArm.translate(0, -.31, 0);
+const geoBody = new THREE.CylinderGeometry(.15, .18, .66, 8), geoHead = new THREE.SphereGeometry(.12, 10, 8);
+const mSkin = M({ color: 0xd9a77f, roughness: .8 }), mPants = M({ color: 0x2f3640, roughness: .8 });
+function person(i, h = 1) { const g = new THREE.Group(), mc = M({ color: PCOL[i % PCOL.length], roughness: .7 });
+  const lL = new THREE.Mesh(geoLeg, mPants), lR = new THREE.Mesh(geoLeg, mPants); lL.position.set(0, .86, .09); lR.position.set(0, .86, -.09);
+  const b = new THREE.Mesh(geoBody, mc); b.position.y = 1.2; const hd = new THREE.Mesh(geoHead, mSkin); hd.position.y = 1.65;
+  const aL = new THREE.Mesh(geoArm, mc), aR = new THREE.Mesh(geoArm, mc); aL.position.set(0, 1.5, .22); aR.position.set(0, 1.5, -.22);
+  for (const m of [lL, lR, b, hd, aL, aR]) { m.castShadow = true; g.add(m); } g.scale.setScalar(h);
+  return { g, lL, lR, aL, aR }; }
+const zMu = () => 0.0, zPaseo = () => 0.035, zRambla = () => -2.0, zLawn = () => 0.06, zSurf = (X, Y) => { const v = surfAt(X, Y); return v == null ? 0 : v; };
+const WALK = [ // [X0,Y0, X1,Y1, z(X,Y), velocidad m/s, fase, obra(true)=solo con la obra terminada]
+  [272, 142.8, 325, 142.8, zPaseo, 1.2, 0, 1], [272, 142.8, 325, 142.8, zPaseo, 1.0, .45, 1], [325, 143.6, 272, 143.6, zPaseo, 1.3, .2, 1],
+  [274, 140.4, 324, 140.4, zPaseo, 1.1, .7, 1], [324, 141.2, 276, 141.2, zPaseo, .9, .35, 1],
+  [283.5, 129.9, 322, 129.9, zRambla, 1.0, .1, 1], [322, 129.4, 284, 129.4, zRambla, .8, .6, 1], [285, 130.3, 320, 130.3, zRambla, 1.2, .85, 1],
+  [301.9, 138.3, 301.9, 130.9, zSurf, .6, .3, 1], [302.7, 130.9, 302.7, 138.3, zSurf, .55, .8, 1],
+  [311.5, 137.6, 324.6, 137.6, zSurf, .8, .5, 1], [324.6, 136.4, 312, 136.4, zSurf, .75, .1, 1],
+  [298.6, 150, 298.6, 216, zLawn, 1.2, .2, 0], [299.6, 216, 299.6, 150, zLawn, 1.1, .6, 0], [268, 154.2, 334, 154.2, zLawn, 1.3, .4, 0], [334, 155.0, 268, 155.0, zLawn, 1.0, .9, 0],
+  [279, 168, 283, 205, zLawn, .7, .3, 0], [319, 162, 324, 204, zLawn, .8, .75, 0], [270, 190, 292, 186, zLawn, .9, .5, 0],
+  // muelle lateral (existente, a nivel del paseo)
+  [331.6, 127.2, 331.6, 110.6, zMu, 1.1, .15, 0], [350, 110.3, 333, 110.3, zMu, .9, .55, 0], [357, 111.6, 339.5, 114.2, zMu, 1.0, .8, 0],
+];
+const STAND = [[295, 134.0], [306.2, 136.9], [287.3, 131.9], [318.2, 132.3], [293.2, 137.3], [289.5, 128.6], [312.5, 128.6], [283.3, 135.0], [297.4, 133.3], [320.5, 131.6],
+  [338.4, 107.15, 'm'], [352.6, 106.55, 'm'], [323.45, 112.5, 'm', Math.PI]]; // 'm': sobre el muelle, mirando al agua
+const onEsc = w => w[4] === zRambla || w[4] === zSurf; // recorridos dentro de la escalinata (gradas, escaleras, rampa, ultima losa)
+const people = [];
+WALK.forEach((w, i) => { const p = person(i, .95 + rnd() * .12); const L = Math.hypot(w[2] - w[0], w[3] - w[1]); Object.assign(p, { w, L, t: w[6] * L / w[5] * 2, esc: onEsc(w) }); gPeople.add(p.g); people.push(p); });
+STAND.forEach(([X, Y, f, r], i) => { const p = person(i + 3, .95 + rnd() * .12); p.st = [X, Y]; p.mu = f === 'm'; p.esc = !p.mu; p.g.position.copy(V(X, Y, p.mu ? 0 : zSurf(X, Y))); p.g.rotation.y = r !== undefined ? r : -Math.PI / 2 + (rnd() - .5) * (p.mu ? .5 : 1.2); gPeople.add(p.g); people.push(p); });
+function updatePeople(dt) {
+  for (const p of people) { let X, Y, z, onWork;
+    if (p.st) { [X, Y] = p.st; z = p.g.position.y; onWork = !p.mu; }
+    else { const w = p.w; p.t += dt; const per = 2 * p.L / w[5]; const f = (p.t % per) / per; const back = f > .5; const u = back ? 2 - 2 * f : 2 * f;
+      X = w[0] + (w[2] - w[0]) * u; Y = w[1] + (w[3] - w[1]) * u; z = w[4](X, Y); onWork = !!w[7];
+      p.g.position.copy(V(X, Y, z)); const dx = (w[2] - w[0]) * (back ? -1 : 1), dy = (w[3] - w[1]) * (back ? -1 : 1); p.g.rotation.y = Math.atan2(dy, dx);
+      const sw = Math.sin(p.t * w[5] * 5.5) * .45; p.lL.rotation.z = sw; p.lR.rotation.z = -sw; p.aL.rotation.z = -sw * .8; p.aR.rotation.z = sw * .8; }
+    // con el agua por encima de la ultima losa (losa N.o 1, cota −2,00) se restringe el uso: nadie circula por la escalinata
+    p.g.visible = z > lvl + .05 && (!onWork || stage === 3) && !(p.esc && lvl > -2.0); } }
+
+// ---------------- etiquetas ----------------
+const LBL = [
+  ['main', 'Paseo superior ±0,00', 296, 142.6, .5], ['main', 'Escalinata', 296, 134.6, .2, 2], ['main', 'Última losa −2,00', 300, 129.7, -1.6, 2], ['main', 'Rampa accesible', 318, 137.0, .5, 2],
+  ['main', 'Muro de gaviones', 287, 128.6, -2.4, 1], ['main', 'Río Gualeguaychú', 300, 112, -1.5], ['main', 'Garita (TGI, inversor y baterías)', 301.5, 141.86, 3.4], ['main', 'Paneles solares', 315.4, 149.4, 3.6], ['main', 'Muelle lateral', 337.5, 115.5, 1.4], ['main', 'Chimenea', 283.22, 168.14, 19.2], ['all', 'Estación solar existente', 306.96, 148.8, 3.4],
+  ['main', 'Edificio H (Bolsería)', 284.8, 240.4, 33], ['main', 'Edificio principal', 320.8, 240.4, 33],
+  ...DATA.canteros.map(c => ['all', c.id, (c.x0 + c.x1) / 2, (c.y0 + c.y1) / 2, c.top + 1.2]),
+  ...DATA.lamps.map(l => ['all', l.id, l.x, l.y, l.z + 4.7]),
+  ...DATA.camaras.map(c => ['all', c.id, c.x, c.y, .5]),
+  ['all', 'E1', 290.94, 133, -.6], ['all', 'E2', 301.94, 133, -.6], ['all', 'E3', 308.94, 133, -.6], ['all', 'Tabique T1', 281.75, 131, 0.6],
+];
+const cutLbls = [...STRATA.map(s => ({ t: s[3] })), { t: 'Nivel freático −2,12', Y: 147, z: -1.95 }, { t: 'Broza compactada', Y: 133.5, z: -2.7 }, { t: 'Gaviones', Y: 129.7, z: -2.9 }, { t: 'Colchoneta', Y: 127.2, z: -3.85 }].map(o => { const d = document.createElement('div'); d.className = 'lb s'; d.textContent = o.t; d.style.display = 'none'; $('labels').appendChild(d); return Object.assign(o, { d, p: new THREE.Vector3() }); });
+const lblEls = LBL.map(([lv, t, X, Y, z, st = 0]) => { const d = document.createElement('div'); d.className = 'lb' + (lv === 'all' ? ' s' : ''); d.textContent = t; $('labels').appendChild(d); return { lv, d, p: V(X, Y, z), st: lv === 'all' && /^(CV|F|C|E|Tab)/.test(t) ? 2 : st }; });
+let lblMode = 'main';
+function drawLabels() { const w = innerWidth, h = innerHeight, v = new THREE.Vector3();
+  for (const L of cutLbls) { if (!cutOn) { L.d.style.display = 'none'; continue; } v.copy(L.p).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { L.d.style.display = 'none'; continue; } L.d.style.display = 'block'; L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; }
+  for (const L of lblEls) { const show = (lblMode === 'all' || (lblMode === 'main' && L.lv === 'main')) && stage >= L.st; if (!show) { L.d.style.display = 'none'; continue; }
+    v.copy(L.p).project(camera); if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { L.d.style.display = 'none'; continue; }
+    L.d.style.display = 'block'; L.d.style.left = ((v.x + 1) / 2 * w) + 'px'; L.d.style.top = ((1 - v.y) / 2 * h) + 'px'; } }
+
+// ---------------- nivel del rio ----------------
+const LEVELS = [
+  { k: 'baj', n: 'Bajante 2020', p: 0.20, c: -3.38 }, { k: 'hab', n: 'Habitual', p: 1.90, c: -2.34 }, { k: 'ale', n: 'Alerta', p: 3.50, c: -1.36 },
+  { k: 'eva', n: 'Evacuación', p: 3.80, c: -1.18 }, { k: 'max', n: 'Máx. histórico', p: 5.44, c: toCota(5.44) }];
+$('lvBtns').innerHTML = LEVELS.map(l => `<button class="btn lv" data-k="${l.k}" aria-pressed="false"><b>${l.n}</b><span>${num(l.p)} m</span></button>`).join('');
+let lvl = -2.34;
+const escArea = levelBoxes.filter(b => b.k !== 'rambla').reduce((s, b) => s + (b.x1 - b.x0) * (b.y1 - b.y0), 0);
+function setLevel(c, from) {
+  lvl = Math.max(-3.45, Math.min(1.2, c)); waterMesh.position.y = lvl; $('lvRange').value = lvl;
+  const H = toPort(lvl); $('rPort').textContent = num(H) + ' m'; $('rCota').textContent = fmt(lvl);
+  const dr = lvl + 2.0; $('rRambla').textContent = dr > 0 ? num(dr) + ' m' : 'seca';
+  let near = LEVELS.reduce((a, b) => Math.abs(b.c - lvl) < Math.abs(a.c - lvl) ? b : a); if (Math.abs(near.c - lvl) > .03) near = null;
+  document.querySelectorAll('#lvBtns .btn').forEach(b => b.setAttribute('aria-pressed', near && b.dataset.k === near.k));
+  $('lvTag').textContent = near ? near.n : '';
+  const wet = levelBoxes.filter(b => b.k !== 'rambla' && b.lv < lvl).reduce((s, b) => s + (b.x1 - b.x0) * (b.y1 - b.y0), 0);
+  const cants = DATA.canteros.filter(c => c.top < lvl).map(c => c.id);
+  const rampsWet = ramps.filter(r => r.id[0] === 'T').filter(r => { const zs = r.pts.map(p => typeof r.z === 'function' ? r.z(p[0], p[1]) : r.z); return Math.min(...zs) < lvl; }).map(r => r.id);
+  const lampsWet = DATA.lamps.filter(l => l.z < lvl).map(l => l.id);
+  let st, col;
+  if (lvl < -2.0) { st = `La última losa queda ${num(-2.0 - lvl)} m por encima del agua: todo el espacio público está en uso.` + (lvl < -3.23 ? ' Con esta bajante quedan a la vista los gaviones.' : ''); col = 'var(--ok)'; }
+  else if (lvl < 0) { st = `Agua ${num(dr)} m sobre la última losa. Se restringe el uso de los niveles inferiores; el paseo superior sigue seco ${num(-lvl)} m por encima.`; col = 'var(--warn)'; }
+  else { st = `El agua supera el paseo superior en ${num(lvl)} m. Evento excepcional: la escalinata queda totalmente cubierta.`; col = 'var(--bad)'; }
+  $('rState').textContent = st; $('rState').style.borderColor = col;
+  const bars = [['Gradas y escaleras', wet / escArea, Math.round(wet) + ' m²'], ['Rampa (tramos)', rampsWet.length / 4, rampsWet.length ? rampsWet.join(' ') : '—'], ['Canteros', cants.length / 7, cants.length ? cants.length + ' de 7' : '—'], ['Faroles (base)', lampsWet.length / 9, lampsWet.length ? lampsWet.length + ' de 9' : '—']];
+  $('rBars').innerHTML = bars.map(([n, f, t]) => `<div class="bar"><span>${n}</span><i><em style="width:${Math.round(Math.min(1, f) * 100)}%"></em></i><span>${t}</span></div>`).join('');
+  if (cutOn) buildCap(cutX);
+}
+$('lvBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const L = LEVELS.find(l => l.k === b.dataset.k); animLevel(L.c); });
+$('lvRange').addEventListener('input', e => { anim = null; setLevel(+e.target.value); });
+let anim = null; function animLevel(to, dur = 1.6) { anim = { from: lvl, to, t0: performance.now(), dur: dur * 1000 }; }
+
+// ---------------- etapas ----------------
+const STAGES = [
+  { n: 'Estado actual', t: 'Muro de contención derrumbado y talud erosionado frente al río (representación esquemática del relevamiento).', show: ['actual'] },
+  { n: 'Excavación y gaviones', t: 'Obra en bajante: excavación hasta −3,96 m, colchoneta, gaviones, geotextil, relleno drenante y geomembrana de PEAD (PFC 6.1.5).', show: ['excav', 'gaviones'] },
+  { n: 'Estructura de H°A°', t: 'Relleno de broza compactada al 95 % Proctor, hormigón de limpieza, vigas, losas de 0,20 m, tabiques, canteros y rampa (H-30 / ADN 420).', show: ['gaviones', 'estructura'] },
+  { n: 'Obra terminada', t: 'Paseo de adoquines, drenaje, barandas negras, faroles solares, mobiliario y vegetación nativa en los canteros.', show: ['gaviones', 'estructura', 'paseo', 'equip', 'veg'] },
+];
+$('stBtns').innerHTML = STAGES.map((s, i) => `<button class="btn" data-i="${i}" aria-pressed="false">${s.n}</button>`).join('');
+let stage = 3;
+function setStage(i) { stage = i; const s = STAGES[i];
+  for (const g of ['actual', 'excav', 'gaviones', 'estructura', 'paseo', 'equip', 'veg']) G(g).visible = s.show.includes(g) && (g !== 'veg' || $('vegChk').checked);
+  document.querySelectorAll('#stBtns .btn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i)); $('stTxt').textContent = s.t; }
+$('stBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setStage(+b.dataset.i); });
+$('vegChk').addEventListener('change', () => setStage(stage));
+$('envChk').addEventListener('change', e => { G('ctx').visible = e.target.checked; });
+
+// ---------------- vistas ----------------
+const VIEWS = {
+  'Aérea': [[-32, 34, 58], [4, -1, 2]], 'Planta': [[4, 95, 2.01], [4, -1, 2]], 'Desde el río': [[6, 1.2, 46], [5, -0.8, 0]],
+  'Última losa': [[-14, -0.35, 5.4], [20, -0.9, 3.0]], 'Paseo': [[-6.5, 1.65, -11.5], [3, -1.4, 5]], 'Edificios': [[18, 9, 30], [2, 6, -80]], 'Muelle': [[35, 2.0, 11.5], [-8, -1.4, 4]] };
+$('vwBtns').innerHTML = Object.keys(VIEWS).map(k => `<button class="btn" data-v="${k}">${k}</button>`).join('');
+let fly = null; function goView(k, dur = 1.4) { const [p, t] = VIEWS[k]; const P = new THREE.Vector3(...p), T = new THREE.Vector3(...t);
+  const a = innerWidth / innerHeight; if (a < 1) P.sub(T).multiplyScalar(Math.min(2.1, 1 / a)).add(T); // celular vertical: alejar la camara para que entre el proyecto
+  flyTo(P, T, dur); }
+const sideEl = $('side'), mq = matchMedia('(max-width:760px)');
+function setSide(open) { sideEl.classList.toggle('collapsed', !open); $('sideToggle').textContent = open ? 'Ocultar ▾' : 'Controles ▴'; $('sideToggle').setAttribute('aria-expanded', open); }
+$('sideToggle').addEventListener('click', () => setSide(sideEl.classList.contains('collapsed')));
+if (mq.matches) setSide(false);
+function flyTo(p, t, dur = 1.4) { fly = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: t, s: performance.now(), d: dur * 1000 }; }
+$('vwBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) goView(b.dataset.v); });
+
+// ---------------- corte ----------------
+let cutOn = false, cutX = 301;
+const cutPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+function setCut(on) { cutOn = on; $('cutRange').hidden = !on; clip.length = 0; if (on) { cutPlane.constant = -(cutX - OX); clip.push(cutPlane); buildCap(cutX); flyTo(new THREE.Vector3(cutX - OX - 24, 2.5, 6), new THREE.Vector3(cutX - OX, -2.2, 4)); } capGroup.visible = on;
+  for (const m of Object.values(mat)) m.needsUpdate = true; water.needsUpdate = true; scene.traverse(o => { if (o.material && o.material.clippingPlanes !== undefined && o !== sky) o.material.needsUpdate = true; }); }
+$('cutChk').addEventListener('change', e => setCut(e.target.checked));
+$('cutRange').addEventListener('input', e => { cutX = +e.target.value; cutPlane.constant = -(cutX - OX); buildCap(cutX); });
+
+// ---------------- sol (Gualeguaychú, 33,01° S · 58,52° O, UTC−3) ----------------
+const LAT = -33.01 * Math.PI / 180, LON = -58.52;
+function sunPos(day, hour) { const g = 2 * Math.PI / 365 * (day - 1 + (hour - 12) / 24);
+  const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const eot = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tst = hour * 60 + eot + 4 * LON + 180; const ha = (tst / 4 - 180) * Math.PI / 180;
+  const ce = Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(ha); const el = Math.asin(ce);
+  let az = Math.acos(Math.max(-1, Math.min(1, (Math.sin(decl) - Math.sin(el) * Math.sin(LAT)) / (Math.cos(el) * Math.cos(LAT))))); if (ha > 0) az = 2 * Math.PI - az; return { el, az }; }
+let hour = 10.5, day = 355, night = false;
+function setSun() { const { el, az } = sunPos(day, hour);
+  const d = new THREE.Vector3(Math.cos(el) * Math.cos(az), Math.sin(el), Math.cos(el) * Math.sin(az));
+  sun.position.copy(d).multiplyScalar(220).add(new THREE.Vector3(4, 0, 2)); sun.target.position.set(4, 0, 2); skyU.sun.value.copy(d);
+  const e = el * 180 / Math.PI, k = Math.max(0, Math.min(1, (e + 4) / 14));
+  sun.intensity = 2.4 * Math.max(0, Math.min(1, e / 10)); hemi.intensity = .12 + .5 * k;
+  const warm = Math.max(0, 1 - Math.max(0, e) / 25); sun.color.setRGB(1, .93 - .25 * warm, .84 - .45 * warm);
+  skyU.top.value.setRGB(.05 + .2 * k, .09 + .4 * k, .2 + .56 * k); skyU.bot.value.setRGB(.12 + .7 * k + .2 * warm * k, .14 + .72 * k, .22 + .72 * k);
+  const cl = WX[wx].c; // nubosidad: menos sol directo, cielo gris y niebla mas cerca
+  sun.intensity *= 1 - .8 * cl; hemi.intensity *= 1 + .25 * cl;
+  const g = .42 + .32 * k * (1 - .35 * cl); skyU.top.value.lerp(new THREE.Color(g * .92, g * .96, g), cl); skyU.bot.value.lerp(new THREE.Color(g * 1.12, g * 1.14, g * 1.17), cl * .9);
+  skyU.glow.value.setRGB(1, .95 - .3 * cl, .84 - .3 * cl);
+  scene.fog.color.copy(skyU.bot.value); scene.fog.near = 260 - 170 * cl; scene.fog.far = 1100 - 650 * cl; renderer.toneMappingExposure = (.75 + .3 * k) * (1 - .12 * cl);
+  night = e < 2; [...lampLights, ...muLights].forEach(l => l.intensity = night ? 2.6 : 0); mat.lens.emissive.setHex(night ? 0xffc27a : 0); mat.lens.emissiveIntensity = night ? 2.5 : 0;
+  const hh = Math.floor(hour), mm = Math.round((hour - hh) * 60); $('hourTxt').textContent = `${String(hh).padStart(2, '0')}:${String(mm % 60).padStart(2, '0')} h`;
+  $('sunTxt').textContent = e > 0 ? `sol a ${Math.round(e)}° de altura` : 'noche · faroles encendidos'; }
+$('hourRange').addEventListener('input', e => { hour = +e.target.value; dayAnim = false; $('dayPlay').textContent = '▶ Animar el día'; setSun(); });
+$('dateSel').addEventListener('change', e => { day = +e.target.value; setSun(); });
+let dayAnim = false; $('dayPlay').addEventListener('click', () => { dayAnim = !dayAnim; $('dayPlay').textContent = dayAnim ? '❚❚ Pausar' : '▶ Animar el día'; });
+
+
+// ---------------- clima: despejado, nublado o lluvia ----------------
+const WX = [{ n: 'Despejado', c: 0, nc: 9, col: 0xffffff }, { n: 'Nublado', c: .72, nc: 46, col: 0xe3e6ea }, { n: 'Lluvia', c: .9, nc: 56, col: 0x8d959e }];
+let wx = 0;
+const clouds = new THREE.Group(); scene.add(clouds);
+{ const cg = new THREE.IcosahedronGeometry(1, 1); const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true, fog: true });
+  let q = 12345; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; // azar propio: no altera el resto del modelo
+  for (let i = 0; i < 56; i++) { const c = new THREE.Group(); const n = 4 + Math.floor(r() * 4), w = 14 + r() * 22;
+    for (let k = 0; k < n; k++) { const p = new THREE.Mesh(cg, cm); const sz = w * (.32 + r() * .3); p.scale.set(sz, sz * .55, sz * .8); p.position.set((k / (n - 1) - .5) * w * 1.4 + (r() - .5) * 4, r() * sz * .3, (r() - .5) * w * .5); c.add(p); }
+    c.position.set((r() - .5) * 1000, 75 + r() * 45, (r() - .5) * 900 - 120); c.rotation.y = r() * Math.PI; clouds.add(c); }
+  clouds.userData.mat = cm; }
+const NR = 7000, rainPos = new Float32Array(NR * 6), RB = [170, 70, 170];
+{ for (let i = 0; i < NR; i++) { const x = (Math.random() - .5) * RB[0], y = Math.random() * RB[1], z = (Math.random() - .5) * RB[2]; rainPos.set([x, y, z, x + .06, y + 1.1, z + .03], i * 6); } }
+const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xbfd0dc, transparent: true, opacity: .42, depthWrite: false })); rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+function setWx(i) { wx = i; const w = WX[i]; clouds.children.forEach((c, k) => { c.visible = k < w.nc; }); clouds.userData.mat.color.setHex(w.col);
+  rain.visible = i === 2; water.normalScale.set(i === 2 ? 1.1 : .6, i === 2 ? 1.1 : .6);
+  document.querySelectorAll('#wxBtns .btn').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === i));
+  $('wxTxt').textContent = i === 2 ? 'lluvia sobre el predio' : i === 1 ? 'cielo cubierto' : 'cielo despejado'; setSun(); }
+function updateWeather(dt) { for (const c of clouds.children) { c.position.x += dt * 2.2; if (c.position.x > 520) c.position.x = -520; }
+  if (!rain.visible) return; const t = controls.target; rain.position.set(t.x, Math.max(t.y, -2.5) - 3, t.z);
+  const v = 24 * dt; for (let i = 0; i < NR; i++) { const o = i * 6; rainPos[o + 1] -= v; rainPos[o + 4] -= v; if (rainPos[o + 1] < 0) { rainPos[o + 1] += RB[1]; rainPos[o + 4] += RB[1]; } }
+  rainGeo.attributes.position.needsUpdate = true; }
+$('wxBtns').innerHTML = WX.map((w, i) => `<button class="btn" data-w="${i}" aria-pressed="${i === 0}">${w.n}</button>`).join('');
+$('wxBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setWx(+b.dataset.w); });
+
+// ---------------- etiquetas y opciones ----------------
+$('lblBtns').innerHTML = [['none', 'Sin etiquetas'], ['main', 'Principales'], ['all', 'Todas']].map(([k, t]) => `<button class="btn" data-l="${k}" aria-pressed="${k === lblMode}">${t}</button>`).join('');
+$('lblBtns').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; lblMode = b.dataset.l; document.querySelectorAll('#lblBtns .btn').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+
+// ---------------- datos de la obra ----------------
+const FACTS = [['Frente intervenido', '≈ 38 m (zona crítica)'], ['Desnivel salvado', '2,00 m (±0,00 → −2,00)'], ['Lecho del río', '−3,50 m'], ['Losas', 'H°A° H-30 · ADN 420 · e = 0,20 m'], ['Vida útil de diseño', '50 años'],
+  ['Gaviones', '1,50 m · cajas 2×1×0,5 y 1×1×1 m'], ['Colchoneta', 'e = 0,23 m · 2,00 m hacia el cauce'], ['Rampa', '4 tramos · 3 descansos · i ≤ 4,48 %'], ['Superficie vegetada', '58,85 m² en 7 canteros'],
+  ['Iluminación', '9 faroles LED 60 W · 2700 K · columna 4 m'], ['Energía', '6 paneles 580 Wp · baterías 4 × 5,12 kWh'], ['Drenaje', 'PEAD corrugado Ø160 + manguera ranurada Ø110 · 3 cámaras'],
+  ['Plazo de obra', '146 días hábiles (≈ 30 semanas)'], ['Costo directo', 'US$ 204.301'], ['Precio final (K = 1,575)', 'US$ 321.774 · $ 506.793.535']];
+$('facts').innerHTML = FACTS.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+
+// ---------------- ficha al tocar ----------------
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let downAt = null;
+renderer.domElement.addEventListener('pointerdown', e => downAt = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => { if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(pickables.filter(o => { let p = o; while (p) { if (!p.visible) return false; p = p.parent; } return true; }), false).filter(h => !cutOn || h.point.x > cutX - OX);
+  const h = hits.find(x => x.object !== waterMesh) || hits[0]; if (!h) return; showInfo(h.object.userData.info, h.point); });
+function showInfo(info, pt) { if (!info) return; const b = $('infoBody');
+  const cota = pt ? `<div class="src">Punto tocado: cota ${fmt(pt.y)} m</div>` : '';
+  b.innerHTML = `<h3>${info.t}</h3><div class="src">${info.s || ''}</div>${cota}${info.k ? '<dl class="kv">' + info.k.map(([a, c]) => `<dt>${a}</dt><dd>${c}</dd>`).join('') + '</dl>' : ''}${info.p ? `<p>${info.p}</p>` : ''}`;
+  $('info').style.display = 'block'; }
+$('infoX').addEventListener('click', () => $('info').style.display = 'none');
+
+// ---------------- recorrido: simulacion de crecida ----------------
+const TOUR = [
+  { c: -2.34, v: [[-26, 8, 34], [6, -1.4, 1]], t: 'Nivel habitual', x: 'Con 1,90 m en el puerto el agua queda en −2,34: 0,34 m por debajo de la última losa. Todo el frente está en uso: paseo superior, gradas-asiento, escaleras, rampa y borde del río.' },
+  { c: -3.38, v: [[-8, 1.5, 22], [6, -3, 0]], t: 'Bajante (2020)', x: 'En la bajante de 2020 el puerto marcó 0,20 m: agua en −3,38. Quedan a la vista los gaviones; la colchoneta de 0,23 m protege el pie del muro contra la socavación.' },
+  { c: -1.36, v: [[-26, 10, 36], [6, -1.4, 1]], t: 'Nivel de alerta', x: 'Con 3,50 m en el puerto el agua sube a −1,36: la última losa queda 0,64 m bajo el agua y se cubren las gradas inferiores. Se restringe el uso de los sectores afectados.' },
+  { c: -1.18, v: [[-18, 12, 30], [6, -1.2, 1]], t: 'Nivel de evacuación', x: 'Con 3,80 m el agua llega a −1,18. Los canteros bajos con sarandíes y acacia café, especies de bañado, quedan cubiertos sin daño. El paseo superior sigue seco.' },
+  { c: toCota(5.44), v: [[-34, 22, 56], [4, -1, 2]], t: 'Máximo histórico', x: 'Con 5,44 m en el puerto el agua llegaría a −0,18: la escalinata, la rampa y la última losa quedan bajo el agua y el paseo superior sigue seco por apenas 0,18 m. La estructura está pensada para mojarse, con materiales de baja absorción y alta resistencia a la abrasión.' },
+  { c: -2.34, v: [[-32, 34, 58], [4, -1, 2]], t: 'Inundabilidad controlada', x: 'En lugar de una defensa estanca, los niveles inferiores admiten quedar bajo el agua. Cuando el río baja, el espacio vuelve a estar en uso: solo hay que limpiar los residuos que deja la creciente.' },
+];
+let tour = null;
+function tourGo(i) { tour.i = (i + TOUR.length) % TOUR.length; tour.t0 = performance.now(); const s = TOUR[tour.i];
+  animLevel(s.c, 3.2); { const P = new THREE.Vector3(...s.v[0]), T = new THREE.Vector3(...s.v[1]), a = innerWidth / innerHeight; if (a < 1) P.sub(T).multiplyScalar(Math.min(2.1, 1 / a)).add(T); flyTo(P, T, 2.4); }
+  $('tStep').textContent = `Paso ${tour.i + 1} de ${TOUR.length} · lectura en el puerto ${num(toPort(s.c))} m`; $('tTitle').textContent = s.t; $('tText').textContent = s.x;
+  if (tour.voice && 'speechSynthesis' in window) speak(s.t + '. ' + s.x); }
+function tourStart() { if (stage !== 3) setStage(3); tour = { i: 0, play: true, voice: tour ? tour.voice : false }; $('tour').style.display = 'block'; $('tPlay').textContent = 'Pausar'; tourGo(0); }
+// voz: elige la voz en español mas natural disponible (las 'Natural'/'Online' de Edge y las de Google suenan mucho mejor que las locales)
+let bestVoice = null, voiceRate = 1;
+function pickVoice() { const vs = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang)); if (!vs.length) return null;
+  const score = v => (/natural|neural/i.test(v.name) ? 60 : 0) + (/online/i.test(v.name) ? 25 : 0) + (/google/i.test(v.name) ? 30 : 0) + (/es-AR/i.test(v.lang) ? 12 : /es-(UY|419|MX|US)/i.test(v.lang) ? 8 : /es-ES/i.test(v.lang) ? 5 : 0) + (/elena|tomas|dalia|helena|paloma|sabina|laura/i.test(v.name) ? 6 : 0) + (v.localService ? 0 : 4);
+  return vs.sort((a, b) => score(b) - score(a))[0]; }
+if ('speechSynthesis' in window) { bestVoice = pickVoice(); speechSynthesis.onvoiceschanged = () => { bestVoice = pickVoice(); }; }
+function speak(txt) { clearTimeout(speak.tm); const v = pickVoice(); if (v) bestVoice = v; // las voces 'Natural' de Edge cargan tarde
+  const t = txt.replace(/−/g, 'menos ').replace(/(\d),(\d)/g, '$1 coma $2').replace(/ m\b/g, ' metros').replace(/H°A°/g, 'hormigón armado').replace(/·/g, ',');
+  const parts = t.split(/(?<=[.;:])\s+/).map(p => p.trim()).filter(Boolean); // frase por frase: suena menos mecanico
+  if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); speak.tm = setTimeout(() => speakParts(parts), 30); } // arranca junto con la barra
+  else speakParts(parts); }
+const sp = { gen: 0, parts: [], idx: 0, ch: 0 }; // posicion de lectura, para cambiar la velocidad sin volver a empezar
+function speakParts(parts) { const g = ++sp.gen; sp.parts = parts; sp.idx = 0; sp.ch = 0;
+  parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); if (bestVoice) { u.voice = bestVoice; u.lang = bestVoice.lang; } else u.lang = 'es-AR';
+    u.rate = Math.min(2, .94 * voiceRate); u.pitch = 1.0; u.volume = .95;
+    u.onstart = () => { if (g === sp.gen) { sp.idx = i; sp.ch = 0; } };
+    u.onboundary = e => { if (g === sp.gen && (!e.name || e.name === 'word')) { sp.idx = i; sp.ch = e.charIndex; } };
+    speechSynthesis.speak(u); }); }
+function setRate(r) { voiceRate = r; if (!(speechSynthesis.speaking || speechSynthesis.pending) || !sp.parts.length) return;
+  const cur = sp.parts[sp.idx] || '', rest = [cur.slice(sp.ch), ...sp.parts.slice(sp.idx + 1)].map(p => p.trim()).filter(Boolean);
+  speechSynthesis.cancel(); clearTimeout(speak.tm); speak.tm = setTimeout(() => { if (rest.length) speakParts(rest); }, 30); }
+function tourStop() { tour = null; $('tour').style.display = 'none'; if ('speechSynthesis' in window) speechSynthesis.cancel(); }
+$('tourBtn').addEventListener('click', tourStart); $('tExit').addEventListener('click', tourStop);
+$('tNext').addEventListener('click', () => tourGo(tour.i + 1)); $('tPrev').addEventListener('click', () => tourGo(tour.i - 1));
+$('tPlay').addEventListener('click', () => { tour.play = !tour.play; tour.t0 = performance.now(); $('tPlay').textContent = tour.play ? 'Pausar' : 'Continuar'; if ('speechSynthesis' in window) tour.play ? speechSynthesis.resume() : speechSynthesis.pause(); });
+$('tRate').addEventListener('change', e => { if ('speechSynthesis' in window) setRate(+e.target.value); else voiceRate = +e.target.value; });
+$('tVoice').addEventListener('click', e => { tour.voice = !tour.voice; e.target.setAttribute('aria-pressed', tour.voice); e.target.textContent = 'Voz: ' + (tour.voice ? 'sí' : 'no'); if (!tour.voice && 'speechSynthesis' in window) speechSynthesis.cancel(); else tourGo(tour.i); });
+
+// ---------------- herramientas ----------------
+let spin = false; $('spinBtn').addEventListener('click', e => { spin = !spin; e.target.setAttribute('aria-pressed', spin); controls.autoRotate = spin; controls.autoRotateSpeed = 1.2; });
+$('shotBtn').addEventListener('click', () => { renderer.render(scene, camera); $('shotImg').src = renderer.domElement.toDataURL('image/png'); $('shot').style.display = 'grid'; });
+$('shot').addEventListener('click', e => { if (e.target.id !== 'shotImg') $('shot').style.display = 'none'; });
+addEventListener('keydown', e => { if (e.key === 'Escape') { $('info').style.display = 'none'; $('shot').style.display = 'none'; } });
+
+// ---------------- bucle ----------------
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+let last = performance.now();
+function loop(now) { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (anim) { const t = Math.min(1, (now - anim.t0) / anim.dur); setLevel(anim.from + (anim.to - anim.from) * ease(t)); if (t >= 1) anim = null; }
+  if (fly) { const t = Math.min(1, (now - fly.s) / fly.d), k = ease(t); camera.position.lerpVectors(fly.p0, fly.p1, k); controls.target.lerpVectors(fly.t0, fly.t1, k); if (t >= 1) fly = null; }
+  if (dayAnim) { hour += dt * 0.6; if (hour > 22.5) hour = 5; $('hourRange').value = hour; setSun(); }
+  if (tour && tour.play && now - tour.t0 > 9000) tourGo(tour.i + 1);
+  if (tour) $('tBar').style.width = (tour.play ? Math.min(100, (now - tour.t0) / 90) : (now - tour.t0) / 90 > 100 ? 100 : $('tBar').style.width.replace('%', '')) + '%';
+  updatePeople(dt); updateWeather(dt);
+  water.normalMap.offset.x += dt * .012; water.normalMap.offset.y += dt * .007;
+  controls.update(); renderer.render(scene, camera); drawLabels(); }
+
+// ---------------- enlaces a la documentacion (Drive) ----------------
+document.querySelectorAll('#docBtns a, a.doclink').forEach(el => el.addEventListener('click', e => { e.preventDefault(); let w = null;
+  try { w = window.open(el.href, '_blank'); } catch (err) { }
+  if (!w) { $('linkBox').style.display = 'block'; $('linkTxt').value = el.href; $('linkTxt').focus(); $('linkTxt').select(); } else { $('linkBox').style.display = 'none'; } }));
+
+// ---------------- inicio ----------------
+camera.position.set(-60, 60, 110); controls.target.set(4, -1, 2);
+setStage(3); setLevel(-2.34); setWx(0); goView('Aérea', 2.2);
+$('load').style.display = 'none';
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
